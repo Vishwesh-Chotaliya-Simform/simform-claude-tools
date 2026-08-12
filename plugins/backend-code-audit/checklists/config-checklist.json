@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "description": "Default backend department baseline — standard tooling and process practices every Node.js backend project is expected to have in place.",
+  "items": [
+    {
+      "id": "error-monitoring",
+      "label": "Error Monitoring (Sentry)",
+      "description": "Centralized error tracking/monitoring service integrated into the app, instead of relying on console output alone.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "dependency", "patterns": ["@sentry/*"] },
+          { "type": "discovery-signal", "path": "infrastructure.monitoring[].tool" }
+        ]
+      },
+      "remediation": "Integrate Sentry (@sentry/node or the framework-specific package) for centralized error tracking and alerting."
+    },
+    {
+      "id": "static-analysis",
+      "label": "Static Analysis (SonarQube)",
+      "description": "Automated static analysis for code smells, duplication, and maintainability, beyond what the linter checks.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "file-exists", "patterns": ["sonar-project.properties", "sonar.properties"] },
+          { "type": "ci-workflow-contains", "patterns": ["sonar", "SonarQube", "sonarcloud"] }
+        ]
+      },
+      "remediation": "Add a sonar-project.properties file and a SonarQube/SonarCloud scan step to CI."
+    },
+    {
+      "id": "linter",
+      "label": "Linter (ESLint)",
+      "description": "A shared, enforced linter configuration applied across the codebase.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "file-exists", "patterns": [".eslintrc", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.json", ".eslintrc.yml", ".eslintrc.yaml", "eslint.config.js", "eslint.config.mjs", "eslint.config.cjs"] },
+          { "type": "package-json-field", "path": "eslintConfig" }
+        ]
+      },
+      "remediation": "Add an ESLint configuration (eslint.config.js or .eslintrc.*) with a shared, enforced rule set, and run it in CI."
+    },
+    {
+      "id": "formatter",
+      "label": "Code Formatter (Prettier)",
+      "description": "A shared code-formatting configuration so style is consistent and not left to individual contributors.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "file-exists", "patterns": [".prettierrc", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.json", ".prettierrc.yml", ".prettierrc.yaml", "prettier.config.js"] },
+          { "type": "package-json-field", "path": "prettier" },
+          { "type": "dependency", "patterns": ["prettier"] }
+        ]
+      },
+      "remediation": "Add a Prettier configuration and a format-check script, and enforce it via a pre-commit hook or CI step."
+    },
+    {
+      "id": "structured-logger",
+      "label": "Structured Logger",
+      "description": "A structured, multi-transport logging library instead of raw console.log statements.",
+      "detect": {
+        "type": "dependency",
+        "patterns": ["winston", "pino", "pino-http", "bunyan", "log4js"]
+      },
+      "remediation": "Introduce a structured logging library (Winston, Pino, or equivalent) with configurable log levels and transports."
+    },
+    {
+      "id": "unit-tests",
+      "label": "Unit Tests",
+      "description": "An actual test framework, a working test script, and at least one test file — not just a placeholder.",
+      "detect": {
+        "type": "all",
+        "checks": [
+          { "type": "dependency", "patterns": ["jest", "mocha", "vitest", "jasmine", "ava", "@nestjs/testing"] },
+          { "type": "package-script", "scriptName": "test", "excludePlaceholder": true },
+          { "type": "file-exists", "patterns": ["**/*.spec.ts", "**/*.test.ts", "**/*.spec.js", "**/*.test.js", "__tests__/**/*"] }
+        ]
+      },
+      "remediation": "Set up a test framework (Jest/Mocha/Vitest), wire a real `test` script, and add unit tests for core business logic."
+    },
+    {
+      "id": "test-coverage",
+      "label": "Test Coverage Reporting",
+      "description": "A configured coverage tool/threshold, so coverage is measured and enforced rather than assumed.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "file-exists", "patterns": [".nycrc", ".nycrc.json", "nyc.config.js"] },
+          { "type": "package-json-field", "path": "jest.coverageThreshold" },
+          { "type": "ci-workflow-contains", "patterns": ["coverage", "--coverage", "codecov"] }
+        ]
+      },
+      "remediation": "Configure a coverage threshold (Jest `coverageThreshold` or an nyc config) and add a coverage step to CI."
+    },
+    {
+      "id": "ai-agent-instructions",
+      "label": "AI Agent Instruction File",
+      "description": "A root-level agent-orientation file (CLAUDE.md, AGENTS.md, or .cursorrules) so AI coding tools have accurate project context.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": ["CLAUDE.md", "AGENTS.md", ".cursorrules"]
+      },
+      "remediation": "Add a CLAUDE.md (or AGENTS.md/.cursorrules) documenting the project's structure, conventions, and entry points for AI coding agents."
+    },
+    {
+      "id": "cicd-pipeline",
+      "label": "CI/CD Pipeline",
+      "description": "An automated build/test pipeline triggered by code changes, instead of relying on manual verification before merge.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "file-exists", "patterns": [".github/workflows/*.yml", ".github/workflows/*.yaml", "azure-pipelines.yml"] },
+          { "type": "discovery-signal", "path": "infrastructure.cicd[].detected" }
+        ]
+      },
+      "remediation": "Add a CI/CD workflow (GitHub Actions or Azure Pipelines) that runs the build, lint, and test suite on every push/PR."
+    },
+    {
+      "id": "api-documentation",
+      "label": "API Documentation (Swagger/OpenAPI)",
+      "description": "A machine-readable, up-to-date inventory of exposed API endpoints.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "dependency", "patterns": ["@nestjs/swagger", "swagger-ui-express", "swagger-jsdoc", "@fastify/swagger"] },
+          { "type": "file-exists", "patterns": ["openapi.yaml", "openapi.json", "swagger.yaml", "swagger.json"] }
+        ]
+      },
+      "remediation": "Add Swagger/OpenAPI generation (@nestjs/swagger, swagger-jsdoc, or an equivalent) so endpoints are documented and kept in sync with the code."
+    },
+    {
+      "id": "project-documentation",
+      "label": "Project Documentation (README)",
+      "description": "A README with real setup/run instructions and project context, not just a stub.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": ["README.md"]
+      },
+      "remediation": "Add or expand README.md with local setup instructions, required environment variables, and an architecture overview."
+    }
+  ]
+}

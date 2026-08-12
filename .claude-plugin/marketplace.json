@@ -1,0 +1,28 @@
+{
+  "name": "simform-tools",
+  "description": "Internal Claude Code plugins built and maintained by Simform engineering teams.",
+  "owner": {
+    "name": "Simform — Backend Engineering",
+    "email": "vishwesh.chotaliya@simformsolutions.com"
+  },
+  "plugins": [
+    {
+      "name": "backend-code-audit",
+      "source": "./plugins/backend-code-audit",
+      "description": "Audits a Node.js backend repo (Express/NestJS/Fastify) and generates a client-ready, interactive, PDF-exportable HTML audit report.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Vishwesh Chotaliya",
+        "email": "vishwesh.chotaliya@simformsolutions.com"
+      },
+      "keywords": [
+        "audit",
+        "code-review",
+        "due-diligence",
+        "nodejs",
+        "backend",
+        "report"
+      ]
+    }
+  ]
+}

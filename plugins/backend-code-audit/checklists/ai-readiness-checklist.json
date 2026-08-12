@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "description": "Default AI Tooling Readiness Level checklist — how far this project has wired AI coding-agent tooling (skills, subagents, commands, MCP, hooks) into its own development workflow, across any AI coding tool.",
+  "categories": [
+    {
+      "id": "instruction-file",
+      "tier": 1,
+      "label": "Root Instruction File",
+      "description": "A root agent-orientation file describing the project's structure and conventions to an AI coding agent.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": ["CLAUDE.md", "AGENTS.md", ".cursorrules", ".windsurfrules", ".continue/rules/*", ".github/copilot-instructions.md"]
+      }
+    },
+    {
+      "id": "tool-specific-config",
+      "tier": 2,
+      "label": "Tool-Specific Editor Config",
+      "description": "A dedicated AI-tool configuration beyond a plain instruction file.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [".cursor/**", ".windsurf/**", ".continue/**", ".aider.conf.yml", ".aider.conf.yaml"]
+      }
+    },
+    {
+      "id": "custom-subagents",
+      "tier": 3,
+      "label": "Custom Subagents",
+      "description": "Project-authored Claude Code subagents.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [".claude/agents/*.md"]
+      }
+    },
+    {
+      "id": "skills",
+      "tier": 3,
+      "label": "Skills",
+      "description": "Project-authored Claude Code skills.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [".claude/skills/**/*.md"]
+      }
+    },
+    {
+      "id": "slash-commands",
+      "tier": 3,
+      "label": "Slash Commands",
+      "description": "Project-authored custom slash commands.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [".claude/commands/**/*.md"]
+      }
+    },
+    {
+      "id": "mcp-integration",
+      "tier": 4,
+      "label": "MCP Tool Integration",
+      "description": "One or more MCP servers configured for this project, giving AI agents tool access beyond the filesystem.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"]
+      }
+    },
+    {
+      "id": "hooks-automation",
+      "tier": 4,
+      "label": "Hooks / Automation",
+      "description": "AI-agent lifecycle hooks or a CI step that invokes an AI CLI as part of the actual workflow, not just a static config file.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          { "type": "json-field", "file": ".claude/settings.json", "path": "hooks" },
+          { "type": "json-field", "file": ".claude/settings.local.json", "path": "hooks" },
+          { "type": "ci-workflow-contains", "patterns": ["claude -p", "claude --print", "cursor-agent", "aider "] }
+        ]
+      }
+    }
+  ],
+  "levels": [
+    { "level": 0, "name": "None", "summary": "No AI coding-agent tooling detected in the repository." },
+    { "level": 1, "name": "Basic", "summary": "A root instruction file exists, but no further structured tooling." },
+    { "level": 2, "name": "Structured", "summary": "Instruction file plus a dedicated tool-specific config or at least one other AI-tooling artifact." },
+    { "level": 3, "name": "Extended", "summary": "Instruction file plus authored subagents/skills/commands tailored to this project." },
+    { "level": 4, "name": "Advanced / Orchestrated", "summary": "Extended setup plus MCP tool integration and/or automation hooks wiring AI tooling into the actual workflow." }
+  ]
+}
