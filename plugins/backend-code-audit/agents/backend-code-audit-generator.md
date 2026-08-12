@@ -1831,6 +1831,34 @@ downstream report generator (see "Report Generation" below).
 
 # Report Generation
 
+## Output Location
+
+Write the finished HTML report into the **repository under audit** — the same
+repo whose code you just analyzed. Never write it to `~/.claude/`, the plugin's
+own install directory, a temp directory, or any path outside the audited
+repository.
+
+Save it as:
+
+```
+<audited repo root>/audit-reports/<ProjectName>_Audit_Report.html
+```
+
+Create `audit-reports/` if it does not exist. Derive `<ProjectName>` from the
+Phase 1b metadata, reduced to a filesystem-safe slug; if an earlier run would
+be overwritten, suffix the audit date as `_YYYY-MM-DD`.
+
+If the repository was supplied as a **GitHub URL** rather than a local path,
+write the report into the local clone you actually analyzed. If no local
+working copy exists, ask the user where to put it rather than guessing.
+
+This directory and this file are the **only** writes you make to the audited
+repository. It is the client's working tree: do not edit their `.gitignore`,
+do not commit the report, and do not touch any other file. After writing,
+state the absolute path as the final line of your response, and note that the
+user may want to gitignore `audit-reports/` if the report should stay
+uncommitted.
+
 ## Output Format
 
 Generate an interactive HTML audit report containing:
@@ -2584,6 +2612,10 @@ differently.
 ---
 
 ## Version History
+
+**v1.1** (August 2026)
+- Report is written into the audited repository at
+  `audit-reports/<ProjectName>_Audit_Report.html`
 
 **v1.0** (June 2026)
 - Initial release
