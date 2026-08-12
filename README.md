@@ -21,6 +21,8 @@ repo-independently once installed):
 
 Then restart Claude Code, or run `/plugin` to confirm it's enabled.
 
+Open any backend repo and run `/audit` to generate a report.
+
 ### Getting updates
 
 ```
@@ -53,14 +55,20 @@ agent can still find its bundled checklists:
 
 ```bash
 git clone git@github.com:vishwesh-chotaliya-simform/simform-claude-tools.git
-mkdir -p ~/.claude/agents ~/.claude/checklists
+mkdir -p ~/.claude/agents ~/.claude/commands ~/.claude/checklists
 cp simform-claude-tools/plugins/backend-code-audit/agents/*.md ~/.claude/agents/
+cp simform-claude-tools/plugins/backend-code-audit/commands/*.md ~/.claude/commands/
 cp simform-claude-tools/plugins/backend-code-audit/checklists/*.json ~/.claude/checklists/
 ```
 
 The agent resolves its bundled checklists from `${CLAUDE_PLUGIN_ROOT}` first
 and falls back to `~/.claude/checklists/` — so the paths above are the
 supported manual layout. You will not get automatic updates this way.
+
+Copy `commands/` too, not just `agents/`: the `/audit` command is what asks
+the three scoping questions, since `AskUserQuestion` is unavailable inside
+subagents. Without it the agent has no way to collect them and will stop to
+ask for them in prose instead.
 
 ## Contributing
 

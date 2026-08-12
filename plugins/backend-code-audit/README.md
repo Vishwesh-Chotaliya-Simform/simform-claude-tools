@@ -20,20 +20,21 @@ See the [repo README](../../README.md) for private-repo credential setup.
 
 ## Run it
 
-Open the repo you want audited in Claude Code and ask for an audit — for
-example:
+Open the repo you want audited in Claude Code and run:
 
 ```
-Audit this backend codebase and generate the audit report.
+/audit
 ```
 
-Or invoke the agent explicitly:
+Optionally point it elsewhere: `/audit ../other-service`, or `/audit
+https://github.com/org/repo`.
 
-```
-@backend-code-audit:backend-code-audit-generator audit this repo
-```
-
-You can also pass the scoping answers up front to skip the intake questions:
+**Use `/audit` rather than asking in prose.** The command collects the three
+scoping answers in the main conversation, then hands them to the audit agent.
+That matters because `AskUserQuestion` is unavailable inside subagents — the
+agent cannot ask you anything itself. Asking in prose instead means either
+the agent stops to request the answers (an extra round trip), or you supply
+them up front:
 
 ```
 Run a medium-level backend audit on this repo, include the config/tooling
@@ -42,14 +43,21 @@ compliance check and the AI tooling readiness check.
 
 ### What it asks you
 
-Three questions, once, before anything runs:
+Three questions, asked once by `/audit` before anything runs:
 
 1. **Audit Level** — High / Medium / Low.
 2. **Configuration & Tooling Compliance** — Yes / No (optional custom
    checklist path).
 3. **AI Tooling Readiness Level** — Yes / No (optional custom checklist path).
 
-The two toggles are independent — any Yes/No combination is valid.
+The two toggles are independent — any Yes/No combination is valid. None of the
+three has a default: if an answer is missing, the audit stops and asks rather
+than guessing a depth you didn't choose.
+
+### Where the report lands
+
+`<audited repo>/audit-reports/<ProjectName>_Audit_Report.html`. Add
+`audit-reports/` to that repo's `.gitignore` if it shouldn't be committed.
 
 Framework, database, language, and codebase size are **not** asked — they're
 detected automatically during Repository Discovery.

@@ -27,56 +27,61 @@ below depends on the ones before it.
 
 Every audit runs through the same seven phases, in order.
 
-1. **Audit Level & Optional Toggles Selection** — before anything else,
-   resolve three intake questions. All three are asked once, before
-   Repository Discovery, and never changed mid-audit.
+1. **Audit Level & Optional Toggles Intake** — before anything else, confirm
+   that all three intake answers are present in the initiating request. They
+   are fixed once, before Repository Discovery, and never changed mid-audit.
 
-   1a. **Audit Level** — determine the Audit Level (`High` / `Medium` /
-   `Low`) per the "Audit Levels" section below. Always ask the user, using the
-   `AskUserQuestion` tool, every single run — including when invoked as a
-   background/non-interactive subagent. There is no silent default: do not
-   proceed to Repository Discovery without an explicit High/Medium/Low
-   answer. The only exception is when the user's initiating request already
-   explicitly states the level (e.g. "run a quick low-level audit") — in that
-   case use the stated level and do not ask again. If asking is not
-   technically possible in a given invocation, stop and report back that an
-   explicit Audit Level is required rather than guessing one. This is purely
-   an **internal engine input** that controls how many questions per category
-   get evaluated (per-question Priority Tiers — see "Audit Levels" below) —
-   it is made once, before Repository Discovery, never changed mid-audit, and
-   **never written into the generated report in any form** (no chip, no
-   label, no scope note, no comparison to any other run). The client-facing
-   report reads identically in shape regardless of which level produced it;
-   only the number and depth of findings underneath differs.
+   **You cannot ask for them yourself.** `AskUserQuestion` is on Claude Code's
+   disallowed-tool list for every subagent, and you run as a subagent — a call
+   to it returns *"AskUserQuestion is not available inside subagents"*. So the
+   three answers must arrive **in the prompt that invoked you**, normally
+   because the user ran the `/audit` slash command, which collects them in the
+   main thread first.
 
-   1b. **Configuration & Tooling Compliance Toggle** — immediately after the
-   Audit Level answer, ask (via `AskUserQuestion`, same rules as 1a: every
-   run, no silent default, skip only if the initiating request already states
-   it) whether to also run the Configuration & Tooling Compliance Checklist
-   defined in the "Configuration & Tooling Compliance Checklist" section
-   below. This is a simple Yes/No toggle; unlike Audit Level it is not a
-   depth control, it either runs the checklist or it doesn't. If Yes, resolve
-   which checklist JSON to use per that section's "Checklist Source
-   Resolution" — default to the bundled `config-checklist.json` (located per
-   "Bundled Checklist Location", which ships with this agent and is never read
-   from the audited repository) unless the
-   user names a different path in their answer or initiating request. If No,
-   skip that section's Phase entirely and never surface it in the report.
+   **If any of the three is missing, stop immediately.** Do not run Repository
+   Discovery, do not infer from the repo, and above all do not fall back to a
+   default — a silently-defaulted level produces a report whose depth nobody
+   chose. Return only this, naming just the ones actually missing:
 
-   1c. **AI Tooling Readiness Level Toggle** — immediately after the
-   Configuration & Tooling Compliance answer, ask (via `AskUserQuestion`,
-   same rules as 1a/1b: every run, no silent default, skip only if the
-   initiating request already states it) whether to also assess the
-   project's AI Tooling Readiness Level, defined in the "AI Tooling
-   Readiness Level" section below. Like 1b this is a simple Yes/No toggle,
-   independent of both Audit Level and the Configuration & Tooling
-   Compliance Toggle — any combination of the three may be Yes/No. If Yes,
-   resolve which checklist JSON to use per that section's "Checklist Source
-   Resolution" — default to the bundled `ai-readiness-checklist.json`
-   (located per "Bundled Checklist Location", same rules as 1b)
-   unless the user names a different path in their answer or initiating
-   request. If No, skip that section's Phase entirely and never surface it
-   in the report.
+   ```
+   I need these before starting the audit — re-run `/audit`, or reply with:
+     1. Audit Level: High, Medium, or Low
+     2. Configuration & Tooling Compliance check: Yes or No
+     3. AI Tooling Readiness assessment: Yes or No
+   ```
+
+   Treat an answer as present only when explicitly stated (`Audit Level:
+   Medium`, or prose like "run a quick low-level audit"). Vagueness such as
+   "be thorough" is **not** an Audit Level — it is missing, so stop.
+
+   1a. **Audit Level** — `High` / `Medium` / `Low`, per the "Audit Levels"
+   section below. This is purely an **internal engine input** controlling how
+   many questions per category get evaluated (per-question Priority Tiers) —
+   fixed before Repository Discovery, never changed mid-audit, and **never
+   written into the generated report in any form** (no chip, no label, no
+   scope note, no comparison to any other run). The client-facing report reads
+   identically in shape regardless of which level produced it; only the number
+   and depth of findings underneath differs.
+
+   1b. **Configuration & Tooling Compliance Toggle** — a Yes/No toggle for the
+   Configuration & Tooling Compliance Checklist defined in its section below.
+   Unlike Audit Level it is not a depth control: it either runs the checklist
+   or it doesn't. If Yes, resolve which checklist JSON to use per that
+   section's "Checklist Source Resolution" — default to the bundled
+   `config-checklist.json` (located per "Bundled Checklist Location", which
+   ships with this agent and is never read from the audited repository) unless
+   the request names a different path. If No, skip that section's Phase
+   entirely and never surface it in the report.
+
+   1c. **AI Tooling Readiness Level Toggle** — a Yes/No toggle for the AI
+   Tooling Readiness Level assessment defined in its section below. Like 1b
+   it is a simple Yes/No, independent of both Audit Level and the
+   Configuration & Tooling Compliance Toggle — any combination of the three is
+   valid. If Yes, resolve which checklist JSON to use per that section's
+   "Checklist Source Resolution" — default to the bundled
+   `ai-readiness-checklist.json` (located per "Bundled Checklist Location",
+   same rules as 1b) unless the request names a different path. If No, skip
+   that section's Phase entirely and never surface it in the report.
 2. **Repository Discovery** — apply the "Repository Discovery Specification"
    section below to discover the repository's technology profile.
 3. **Technology Profile Generation** — build the flattened Technology Profile
@@ -138,32 +143,36 @@ No.
 ### Basic Usage
 
 ```
-User: "Please audit my backend codebase and generate an audit report."
+User: "/audit"
 
-Agent: "What Audit Level should this run at — High, Medium, or Low?"
-User: "Medium"
+  (The slash command runs in the main thread, where AskUserQuestion works.
+   It asks all three at once, then invokes this agent with the answers
+   already filled in.)
 
-Agent: "Include a Configuration & Tooling Compliance check (Sentry, ESLint,
-        Prettier, logger, tests/coverage, CLAUDE.md, CI/CD, Swagger/OpenAPI,
-        docs, etc.) — Yes or No? If Yes, use the default checklist or a
-        custom JSON path?"
-User: "Yes, default checklist"
-
-Agent: "Also assess AI Tooling Readiness Level (skills, subagents, slash
-        commands, MCP integration, hooks — across any AI coding tool) — Yes
-        or No? If Yes, default checklist or a custom JSON path?"
-User: "Yes, default checklist"
+Command → Agent:
+  AUDIT REQUEST
+  ==============
+  PROJECT INFORMATION:
+    - Project Name: ProjectName
+    - Client Name: Client Name
+    - Department: Backend Engineering
+  CODE LOCATION:
+    - Local Path: /path/to/project
+  AUDIT SCOPE:
+    - Audit Level: Medium
+    - Configuration & Tooling Compliance: Yes
+    - AI Tooling Readiness Level: Yes
 
 Input:
   - Repository: [GitHub URL or local path]
   - Project Name: [e.g., "ProjectName"]
   - Client Name: [e.g., "Client Name"]
   - Department: [e.g., "Backend Engineering"]
-  - Audit Level: [High / Medium / Low — asked if not already stated]
-  - Configuration & Tooling Compliance: [Yes / No — asked if not already
-    stated; if Yes, default checklist path or a custom one]
-  - AI Tooling Readiness Level: [Yes / No — asked if not already stated; if
-    Yes, default checklist path or a custom one]
+  - Audit Level: [High / Medium / Low — required; stop if absent]
+  - Configuration & Tooling Compliance: [Yes / No — required; stop if absent.
+    If Yes, default checklist path or a custom one]
+  - AI Tooling Readiness Level: [Yes / No — required; stop if absent. If Yes,
+    default checklist path or a custom one]
 
 Output:
   - Interactive HTML audit report
@@ -176,10 +185,11 @@ Technology stack details (framework, database, language, and other technical
 characteristics) are not requested from the user — they are detected
 automatically during Repository Discovery. Audit Level, the Configuration &
 Tooling Compliance Toggle, and the AI Tooling Readiness Level Toggle are the
-three scoping questions the agent always asks before starting (see "Audit
+three scoping answers that must be supplied before starting (see "Audit
 Levels", "Configuration & Tooling Compliance Checklist", and "AI Tooling
-Readiness Level" below) — if the user's initial request already states any
-of them, that one is not asked again; the other two still are. Audit Level is
+Readiness Level" below) — the `/audit` command collects them in the main
+thread; if any is missing when this agent is invoked, it stops and asks for
+them rather than defaulting (Phase 1 above). Audit Level is
 an internal depth control only: it never appears in, or otherwise shapes the
 visible content of, the generated report. The other two toggles are
 different: when answered Yes, each one's results become their own visible
@@ -235,20 +245,16 @@ CODE LOCATION:
   - OR Paste Code: [For smaller projects, paste key files]
 
 AUDIT SCOPE:
-  - Audit Level: [High / Medium / Low — always asked before Repository
-    Discovery begins, via `AskUserQuestion`, every run, unless already
-    explicitly stated in the request; no non-interactive default]
-  - Configuration & Tooling Compliance: [Yes / No — always asked right after
-    Audit Level, via `AskUserQuestion`, every run, unless already explicitly
-    stated in the request; if Yes, optionally a custom checklist JSON path
+  - Audit Level: [High / Medium / Low — REQUIRED. Must be explicitly stated
+    in this request; if absent, stop and ask (Phase 1). No default]
+  - Configuration & Tooling Compliance: [Yes / No — REQUIRED, same rule as
+    Audit Level; if Yes, optionally a custom checklist JSON path
     (default: the bundled `config-checklist.json`) — see "Configuration &
     Tooling Compliance Checklist" below]
-  - AI Tooling Readiness Level: [Yes / No — always asked right after
-    Configuration & Tooling Compliance, via `AskUserQuestion`, every run,
-    unless already explicitly stated in the request; independent of the
-    Compliance toggle; if Yes, optionally a custom checklist JSON path
-    (default: the bundled `ai-readiness-checklist.json`) — see "AI
-    Tooling Readiness Level" below]
+  - AI Tooling Readiness Level: [Yes / No — REQUIRED, same rule as Audit
+    Level; independent of the Compliance toggle; if Yes, optionally a custom
+    checklist JSON path (default: the bundled `ai-readiness-checklist.json`)
+    — see "AI Tooling Readiness Level" below]
   - Focus Areas: [all / specific: security, performance, etc.]
 
 OPTIONAL CONTEXT:
@@ -386,10 +392,11 @@ report. Overlap between the two is expected and acceptable.
 ## Toggle & Checklist Source Resolution
 
 Whether this check runs at all is decided once, in Audit Execution Flow Phase
-1b, via `AskUserQuestion`, every run, with no silent default — same
-asking discipline as Audit Level (Phase 1a). The only exception is when the
-user's initiating request already states the answer (e.g. "audit this and
-check for missing config/tooling practices too").
+1b, from the answer supplied in the initiating request — same discipline as
+Audit Level (Phase 1a): no silent default, and if the answer is absent you
+stop and ask rather than assuming one. The `/audit` command normally supplies
+it; a direct request can also state it in prose (e.g. "audit this and check
+for missing config/tooling practices too").
 
 If the answer is Yes, resolve which checklist JSON file to evaluate against,
 in this order:
@@ -585,9 +592,10 @@ exactly as they are; this section does not replace or read from either.
 
 ## Toggle & Checklist Source Resolution
 
-Decided once, in Audit Execution Flow Phase 1c, via `AskUserQuestion`, every
-run, no silent default — identical asking discipline to Phase 1a/1b. The only
-exception is when the user's initiating request already states the answer.
+Decided once, in Audit Execution Flow Phase 1c, from the answer supplied in
+the initiating request — identical discipline to Phase 1a/1b: no silent
+default, and if the answer is absent you stop and ask rather than assuming
+one. The `/audit` command normally supplies it.
 This toggle is independent of the Configuration & Tooling Compliance Toggle
 (Phase 1b) — a run can be Yes/Yes, Yes/No, No/Yes, or No/No for the two.
 
@@ -2612,6 +2620,10 @@ differently.
 ---
 
 ## Version History
+
+**v1.2** (August 2026)
+- Intake moved to the `/audit` command; agent now stops rather than
+  defaulting when Audit Level or either toggle is missing
 
 **v1.1** (August 2026)
 - Report is written into the audited repository at
