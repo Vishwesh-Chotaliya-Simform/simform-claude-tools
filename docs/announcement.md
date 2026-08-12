@@ -23,15 +23,13 @@ It auto-detects the stack (framework, DBs, infra) — no manual setup. You pick 
 
 *Install* — two commands inside Claude Code:
 ```
-/plugin marketplace add simform-git/simform-claude-tools
+/plugin marketplace add vishwesh-chotaliya-simform/simform-claude-tools
 /plugin install backend-code-audit@simform-tools
 ```
 
 *Then* open any backend repo and say: `Audit this backend codebase and generate the audit report.`
 
-⚠️ *One setup note* — the repo is private. If you push to `simform-git` over SSH it just works. If you use HTTPS/`gh`, run `gh auth setup-git` and set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` first. Full details in the repo README.
-
-Docs: https://github.com/simform-git/simform-claude-tools
+Docs: https://github.com/vishwesh-chotaliya-simform/simform-claude-tools
 
 Feedback and PRs welcome — especially if you want a custom compliance checklist for your project or department, that's already supported.
 
@@ -68,15 +66,13 @@ It auto-detects the stack (framework, databases, infra) — no manual setup. You
 **Install** — two commands inside Claude Code:
 
 ```
-/plugin marketplace add simform-git/simform-claude-tools
+/plugin marketplace add vishwesh-chotaliya-simform/simform-claude-tools
 /plugin install backend-code-audit@simform-tools
 ```
 
 Then open any backend repo and say: *"Audit this backend codebase and generate the audit report."*
 
-**One setup note ⚠️** — the repo is private, so Claude Code needs git access to it. If you already push to `simform-git` over SSH, it works as-is. If you use HTTPS or the `gh` CLI, run `gh auth setup-git` and set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` before installing. Full details in the README.
-
-**Repo & docs:** https://github.com/simform-git/simform-claude-tools
+**Repo & docs:** https://github.com/vishwesh-chotaliya-simform/simform-claude-tools
 
 Feedback and PRs welcome — if your project or department needs its own compliance checklist, that's already supported, just point the agent at your own JSON.
 
@@ -86,4 +82,4 @@ Feedback and PRs welcome — if your project or department needs its own complia
 
 For a nudge a week later, or for a different channel.
 
-> Reminder: the Backend Code Audit Generator is available as a Claude Code plugin. Two commands to install, then it generates a full PDF-ready audit report for any Node.js backend repo. `/plugin marketplace add simform-git/simform-claude-tools` → `/plugin install backend-code-audit@simform-tools`. Details: https://github.com/simform-git/simform-claude-tools
+> Reminder: the Backend Code Audit Generator is available as a Claude Code plugin. Two commands to install, then it generates a full PDF-ready audit report for any Node.js backend repo. `/plugin marketplace add vishwesh-chotaliya-simform/simform-claude-tools` → `/plugin install backend-code-audit@simform-tools`. Details: https://github.com/vishwesh-chotaliya-simform/simform-claude-tools

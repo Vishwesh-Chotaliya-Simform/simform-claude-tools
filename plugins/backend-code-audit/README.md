@@ -12,7 +12,7 @@ drive the optional side-checks.
 ## Install
 
 ```
-/plugin marketplace add simform-git/simform-claude-tools
+/plugin marketplace add vishwesh-chotaliya-simform/simform-claude-tools
 /plugin install backend-code-audit@simform-tools
 ```
 

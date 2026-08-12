@@ -4,6 +4,7 @@ audit-reports/
 
 # Local Claude Code state
 .claude/settings.local.json
+.claude/settings.local.json.tmp.*
 
 # OS / editor noise
 .DS_Store
