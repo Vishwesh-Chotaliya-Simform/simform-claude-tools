@@ -25,15 +25,8 @@ Open any backend repo and run `/audit` to generate a report.
 
 ### Getting updates
 
-```
-/plugin marketplace update simform-tools
-/plugin update backend-code-audit
-```
-
-### Auto-prompt your team in a specific project
-
-To have teammates prompted to install this marketplace when they open a given
-repo, add to that repo's `.claude/settings.json`:
+**Recommended — turn on auto-update once, then never think about it.** Add
+`"autoUpdate": true` to the marketplace entry in your `~/.claude/settings.json`:
 
 ```json
 {
@@ -42,11 +35,58 @@ repo, add to that repo's `.claude/settings.json`:
       "source": {
         "source": "github",
         "repo": "vishwesh-chotaliya-simform/simform-claude-tools"
-      }
+      },
+      "autoUpdate": true
     }
+  },
+  "enabledPlugins": {
+    "backend-code-audit@simform-tools": true
   }
 }
 ```
+
+Claude Code then refreshes the marketplace in the background shortly after
+each session starts (within ~10 minutes, randomized). The session you're in
+keeps the version it launched with — run `/reload-plugins` to pick up a new
+one immediately, or just restart.
+
+Auto-update is **off by default** for third-party marketplaces like this one;
+only Anthropic's official marketplace has it on out of the box. So each user
+opts in themselves — there is nothing we can set in `marketplace.json` to
+enable it on their behalf.
+
+**Manual alternative**, if you'd rather control when updates land:
+
+```
+/plugin marketplace update simform-tools
+/plugin update backend-code-audit
+```
+
+### Set your whole team up in a specific project
+
+Commit this to the repo's `.claude/settings.json` and teammates get the
+marketplace, the plugin, and auto-update together:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "simform-tools": {
+      "source": {
+        "source": "github",
+        "repo": "vishwesh-chotaliya-simform/simform-claude-tools"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "backend-code-audit@simform-tools": true
+  }
+}
+```
+
+On first open they're prompted to install (the folder must be trusted);
+after that it stays current on its own. Drop `enabledPlugins` if you want
+them prompted about the marketplace but left to choose the plugin.
 
 ## Manual install (no plugin system)
 
