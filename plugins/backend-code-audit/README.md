@@ -16,7 +16,7 @@ drive the optional side-checks.
 /plugin install backend-code-audit@simform-tools
 ```
 
-See the [repo README](../../README.md) for private-repo credential setup.
+See the [repo README](../../README.md) for updates and manual install.
 
 ## Run it
 
@@ -29,30 +29,34 @@ Open the repo you want audited in Claude Code and run:
 Optionally point it elsewhere: `/audit ../other-service`, or `/audit
 https://github.com/org/repo`.
 
-**Use `/audit` rather than asking in prose.** The command collects the three
-scoping answers in the main conversation, then hands them to the audit agent.
-That matters because `AskUserQuestion` is unavailable inside subagents — the
-agent cannot ask you anything itself. Asking in prose instead means either
-the agent stops to request the answers (an extra round trip), or you supply
-them up front:
+**`/audit` is the smoothest path.** The command collects the three scoping
+answers in the main conversation, then hands them to the audit agent. That
+matters because `AskUserQuestion` is unavailable inside subagents — the agent
+cannot ask you anything itself.
+
+Invoking the agent directly (`@backend-code-audit-generator`) or asking in
+prose also works: the agent refuses to start without the three answers, so
+you'll be asked for them before anything runs. You can skip that round trip by
+stating them up front:
 
 ```
-Run a medium-level backend audit on this repo, include the config/tooling
+Run a low-level backend audit on this repo, include the config/tooling
 compliance check and the AI tooling readiness check.
 ```
 
 ### What it asks you
 
-Three questions, asked once by `/audit` before anything runs:
+Three questions, asked once before anything runs:
 
-1. **Audit Level** — High / Medium / Low.
+1. **Audit Level** — Low (recommended) / Medium / High.
 2. **Configuration & Tooling Compliance** — Yes / No (optional custom
    checklist path).
 3. **AI Tooling Readiness Level** — Yes / No (optional custom checklist path).
 
 The two toggles are independent — any Yes/No combination is valid. None of the
-three has a default: if an answer is missing, the audit stops and asks rather
-than guessing a depth you didn't choose.
+three is ever assumed on your behalf: Low is the *pre-selected* level, but an
+unanswered question still stops the audit rather than guessing a depth you
+didn't choose.
 
 ### Where the report lands
 
@@ -89,8 +93,8 @@ questions per category run, via a fixed priority tag on each question:
 
 | Level | Runs | Use case |
 |---|---|---|
-| Low | P1 (core) only | Fast pre-sales scan |
-| Medium (default) | P1 + P2 | Standard audit |
+| Low (recommended) | P1 (core) only | Fast pre-sales scan — the default choice |
+| Medium | P1 + P2 | Deeper standard audit |
 | High | P1 + P2 + P3 (all) | Full due-diligence |
 
 Never shown in the final report — it's an internal setting only.
@@ -239,8 +243,8 @@ Scores and effort are computed once at generation time — not editable.
 
 - **Node.js backends only.** Express, NestJS, and Fastify. Other stacks aren't
   covered by the question bank.
-- **A High-level audit on a large repo is a long run.** Use Low for pre-sales
-  scans and Medium for most work.
+- **A High-level audit on a large repo is a long run.** Low is the default for
+  good reason; reach for Medium or High only when you need the extra depth.
 - **Findings are evidence-backed but not infallible.** Read the report before
   sending it to a client — you own what goes out under Simform branding.
 - **Client-facing output.** Reports carry Simform branding and are intended for

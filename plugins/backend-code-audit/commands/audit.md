@@ -20,9 +20,11 @@ already answered. If all three were stated, skip straight to Step 2.
 Ask the outstanding ones in a **single `AskUserQuestion` call** — it accepts up
 to four questions at once, so this is one prompt, not three round trips:
 
-1. **Audit Level** — `High` / `Medium` / `Low`. Controls how many questions per
-   category run. Describe the trade-off: Low is fastest and checks only each
-   category's highest-value questions; High is exhaustive.
+1. **Audit Level** — offer as `Low (Recommended)` / `Medium` / `High`, in that
+   order, so Low is the pre-selected first option. Controls how many questions
+   per category run. Describe the trade-off: Low checks only each category's
+   highest-value questions and is the fastest; High is exhaustive but slow on a
+   large repo.
 2. **Configuration & Tooling Compliance** — `Yes` / `No`. Checks for Sentry,
    ESLint, Prettier, structured logger, tests + coverage, CI/CD,
    Swagger/OpenAPI, README. When Yes, its results become a visible report
@@ -67,7 +69,7 @@ CODE LOCATION:
   - Local Path: <absolute path>        (or GitHub URL: <url>)
 
 AUDIT SCOPE:
-  - Audit Level: <High|Medium|Low>
+  - Audit Level: <Low|Medium|High>
   - Configuration & Tooling Compliance: <Yes|No><, checklist: path if custom>
   - AI Tooling Readiness Level: <Yes|No><, checklist: path if custom>
 ```

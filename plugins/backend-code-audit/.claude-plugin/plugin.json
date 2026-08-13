@@ -1,7 +1,7 @@
 {
   "name": "backend-code-audit",
   "displayName": "Backend Code Audit Generator",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Audits a Node.js backend repo (Express/NestJS/Fastify) and generates a client-ready, interactive, PDF-exportable HTML audit report.",
   "author": {
     "name": "Vishwesh Chotaliya",
