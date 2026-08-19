@@ -41,6 +41,13 @@ answers are the entire point of this command.
 Both toggles default to their bundled checklist. Only if the user names a custom
 JSON path in their free-text answer should you pass one through.
 
+Do **not** ask about scoring weights. The Health Score's weighting (Security
+30%, Architecture 20%, Maintainability 20%, Performance 15%, DevOps 15%) comes
+from the bundled `scoring-model.json` and is deliberately fixed, so two reports
+stay comparable. Pass a `Scoring Model` path only if the user explicitly names
+an alternative weighting file — rare, and normally a department- or
+client-specific policy rather than a per-run choice.
+
 ## Step 2 — collect report metadata
 
 The report header needs Project Name, Client Name, and Department. Infer what
@@ -72,10 +79,17 @@ AUDIT SCOPE:
   - Audit Level: <Low|Medium|High>
   - Configuration & Tooling Compliance: <Yes|No><, checklist: path if custom>
   - AI Tooling Readiness Level: <Yes|No><, checklist: path if custom>
+  - Scoring Model: <path>            (omit entirely unless the user named one)
 ```
 
 Because all three are explicitly stated, the agent takes them as given and does
 not re-ask — that is the documented exception in its Phase 1.
+
+The agent returns a **Scoring Worksheet** alongside the report path — the
+per-dimension evaluated counts, penalties, raw scores, caps applied, weights
+and the weighted total. Relay it to the user as-is. It is the auditor's check
+that the Health Score arithmetic is right, and it deliberately appears only in
+chat, never inside the HTML the client receives.
 
 ## Step 4 — report where the file landed
 

@@ -4,10 +4,11 @@ Audits a Node.js backend repo (Express / NestJS / Fastify) and outputs a
 client-ready, interactive HTML audit report — scores, evidence-backed
 findings, a fix roadmap, and PDF export.
 
-Everything the agent needs — discovery rules, the ~190-question bank, scoring,
-the report template, and branding — lives in
-`agents/backend-code-audit-generator.md`. The two JSON files in `checklists/`
-drive the optional side-checks.
+Everything the agent needs — discovery rules, the ~190-question bank, the
+scoring model, the report template, and branding — lives in
+`agents/backend-code-audit-generator.md`. `checklists/` holds three JSON files:
+two driving the optional side-checks, and `scoring-model.json` holding the
+Health Score weights.
 
 ## Install
 
@@ -71,7 +72,7 @@ detected automatically during Repository Discovery.
 Not required, but improves the report header and framing: project name, client
 name, department, team size, project age, known problem areas.
 
-## How it works (7 steps)
+## How it works (8 steps)
 
 1. **Intake** — the three questions above.
 2. **Discover the repo** — auto-detects framework, database(s), infra, and maps
@@ -83,7 +84,8 @@ name, department, team size, project age, known problem areas.
 4. **Collect evidence** — reads real code/config, notes exact `file:line` for
    every finding.
 5. **Judge each finding** — Pass / Partial / Fail / N/A + severity + confidence.
-6. **Score & estimate effort.**
+6. **Score** — findings roll up into the 5 weighted dimensions; effort is
+   estimated per finding. You get a worksheet in chat showing the arithmetic.
 7. **Build the report** — fills the HTML template, then applies branding.
 
 ## Audit Levels — depth, not coverage
@@ -206,10 +208,24 @@ file before concluding something's missing, and repo-wide claims (like
 
 ## Scoring & effort
 
+Every finding is tagged with one of five dimensions, and the score is computed
+from those findings — not judged by overall impression. The weights live in
+`checklists/scoring-model.json`.
+
+| Dimension | Weight | Why |
+|---|---|---|
+| Security | 30% | The failure mode most likely to end an engagement |
+| Architecture | 20% | Drives remediation cost |
+| Maintainability | 20% | Drives ongoing velocity on handover |
+| Performance | 15% | Real, but usually fixable in a sprint or two |
+| DevOps | 15% | Often environment-dependent rather than code-inherent |
+
 | What | How it's calculated |
 |---|---|
-| Dimension score (0–10) | Based on Pass/Partial/Fail mix in that category — more/worse Fails = lower score |
-| Overall Health Score (0–100) | Average of the 5 dimension scores × 10 |
+| Dimension score (0–10) | Start from the findings in that dimension: each Fail deducts by severity (Critical 3, High 2, Medium 1, Low 0.5), each Partial deducts half that. The total is then normalised by how many questions were actually evaluated, so a High-level run doesn't score lower than a Low run just for looking harder. |
+| Critical cap | Any Critical finding caps its dimension at 6/10; three or more caps it at 4/10 — so a handful of severe issues can't be diluted by a long list of passes. |
+| Overall Health Score (0–100) | `Σ (dimension × weight) × 10`, rounded |
+| Security floor | If Security scores below 4/10, the overall is capped at 50 — a well-built but unsafe codebase shouldn't read as a comfortable number |
 | Per-issue effort | No formula — the agent matches the fix type to the closest of 4 bands |
 | Total effort | Sum of every issue's estimate |
 
@@ -222,12 +238,19 @@ Effort bands:
 | Major Fix | 2–4 weeks | Add encryption, refactor architecture |
 | Large Project | 1–3 months | Framework replacement, full redesign |
 
-Scores and effort are computed once at generation time — not editable.
+Scores and effort are computed once at generation time — not editable. The
+weights are deliberately fixed rather than asked per run, so two reports stay
+comparable; point `/audit` at a different `scoring-model.json` if a department
+or client genuinely needs its own weighting.
+
+The report itself never shows the weights, the deductions or the formula — the
+client sees five scores and a total. You get the full arithmetic as a worksheet
+in chat, which is where to check it before sending anything out.
 
 ## The report
 
 - One self-contained HTML file, printable to PDF, Simform-branded.
-- Sections: Summary → Health Scorecard (5 dimensions) → Findings by category →
+- Sections: Summary → Health Scorecard (5 dimensions) → Findings by dimension →
   Strengths → Configuration & Tooling Compliance *(only if that toggle was
   Yes)* → AI Tooling Readiness Level *(only if that toggle was Yes)* → Fix
   Roadmap (Now / Short-term / Medium-term / Long-term) → Investment Summary →
@@ -247,5 +270,8 @@ Scores and effort are computed once at generation time — not editable.
   good reason; reach for Medium or High only when you need the extra depth.
 - **Findings are evidence-backed but not infallible.** Read the report before
   sending it to a client — you own what goes out under Simform branding.
+- **Check the scoring worksheet.** The score is computed by a defined formula,
+  but the agent does that arithmetic by hand. The worksheet in chat exists so
+  you can verify the sum in a few seconds — do it before the report goes out.
 - **Client-facing output.** Reports carry Simform branding and are intended for
   client/internal delivery; treat generated reports as confidential.

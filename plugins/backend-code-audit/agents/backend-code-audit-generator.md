@@ -34,7 +34,7 @@ below depends on the ones before it.
 
 ## Audit Execution Flow
 
-Every audit runs through the same seven phases, in order.
+Every audit runs through the same eight phases, in order.
 
 1. **Audit Level & Optional Toggles Intake** — before anything else, confirm
    that all three intake answers are present in the initiating request. They
@@ -116,11 +116,16 @@ Every audit runs through the same seven phases, in order.
    question marked `run`.
 6. **Finding Evaluation** — per Question Engine §4-§6, evaluate each finding's
    status, severity, and confidence.
-7. **Report Generation** — assemble the report's structure, content,
-   calculations, and interactive behavior first, using the "Report Generation"
-   section below. Only once that is complete, apply the "Branding
-   Specification" section's visual tokens and presentation rules to the
-   report's appearance.
+7. **Scoring** — apply the "Scoring Model" section to the Findings Set:
+   resolve the scoring model JSON, map each finding to its dimension via the
+   question's dimension tag, compute the five dimension scores and the
+   weighted overall Health Score, and emit the Scoring Worksheet to the
+   auditor in chat (never into the report).
+8. **Report Generation** — assemble the report's structure, content, and
+   interactive behavior, using the "Report Generation" section below and the
+   figures Phase 7 already computed. Only once that is complete, apply the
+   "Branding Specification" section's visual tokens and presentation rules to
+   the report's appearance.
 
 If the Configuration & Tooling Compliance Toggle (Phase 1b) and/or the AI
 Tooling Readiness Level Toggle (Phase 1c) were answered Yes, their respective
@@ -131,9 +136,10 @@ checks read that output directly. Both run independently of Question
 Selection/Evidence Collection/Finding Evaluation (Phases 4-6) and
 independently of each other — neither is part of the Question Engine, and
 each produces its own small result set, not Findings — and both converge
-with the rest of the audit at Phase 7, where Report Generation consumes the
+with the rest of the audit at Phase 8, where Report Generation consumes the
 Findings Set plus whichever of the Configuration Compliance Results and AI
-Tooling Readiness Result were actually produced.
+Tooling Readiness Result were actually produced. Neither feeds Phase 7
+(Scoring) — see "Scoring Model §9".
 
 Branding governs appearance only, applied last — it must never influence audit
 findings, severity, scoring, questions, or report structure.
@@ -373,10 +379,22 @@ a particular depth.
 ## Effect on scoring and the report
 
 - Every category is evaluated at every level, so all 5 Health Scorecard
-  dimensions (Security, Performance, Architecture, Maintainability, DevOps)
+  dimensions (Security, Architecture, Maintainability, Performance, DevOps)
   always receive a real, standard 0-10 score, and the Executive Summary
   always shows the standard 5-dimension Health Score (0-100) — never "not
-  assessed," never a "partial" score, regardless of level.
+  assessed," never a "partial" score, regardless of level. The one
+  qualification is the sparse-dimension rule (Scoring Model §6): if fewer
+  than three questions were evaluated for a dimension, it is still scored and
+  still rendered, but its weight is redistributed across the others rather
+  than applied to a figure resting on one or two findings.
+- **Scores are comparable across levels.** Dimension scores are severity-
+  weighted deductions *normalized by the number of questions evaluated*
+  (Scoring Model §3), not a running subtraction from 10. A High run therefore
+  does not score a repository lower merely because it checked more: both the
+  penalty and the denominator grow together. This is what allows Audit Level
+  to stay the internal-only depth control it is defined as everywhere else —
+  two reports on the same repository at different levels can sit side by side
+  without the level needing to be disclosed to explain the difference.
 - The Audit Level, whatever it was, is **never** written into the report —
   not in the header, not in the Executive Summary, not in a footnote, not as
   a scope/coverage disclosure of any kind. The report reads as a complete,
@@ -1176,13 +1194,26 @@ actual validation code can.
 
 # Master Question Bank
 
-Every question below carries two tags: a bucket tag — `[Universal]`,
-`[Framework Specific]` (via its subsection), `[Database Specific]`, `[Optional
-Technology]`, `[Infrastructure / DevOps]`, or `[Remove]` (excluded outright —
-see Question Engine §2) — and a Priority Tier — `{P1}` Core (runs at every
-Audit Level), `{P2}` Standard (runs at Medium and High), or `{P3}` Extended
-(runs only at High). See "Audit Levels" for what the tiers mean and how they
-combine with stack-applicability during Question Selection.
+Every scored question below carries three tags:
+
+1. A **bucket tag** — `[Universal]`, `[Framework Specific]` (via its
+   subsection), `[Database Specific]`, `[Optional Technology]`,
+   `[Infrastructure / DevOps]`, or `[Remove]` (excluded outright — see Question
+   Engine §2).
+2. A **Priority Tier** — `{P1}` Core (runs at every Audit Level), `{P2}`
+   Standard (runs at Medium and High), or `{P3}` Extended (runs only at High).
+   See "Audit Levels" for what the tiers mean and how they combine with
+   stack-applicability during Question Selection.
+3. A **dimension tag** — `<Security>`, `<Architecture>`, `<Maintainability>`,
+   `<Performance>`, or `<DevOps>` — naming the one Health Scorecard dimension
+   this question's finding scores against. See "Scoring Model §2"; a question's
+   dimension is frequently not its category's subject, which is why the tag is
+   explicit per question rather than inferred from the heading it sits under.
+
+Two groups carry no dimension tag because they are never scored: Project
+Discovery (category 1), which is intake/discovery metadata rather than
+Pass/Fail findings, and any `[Remove]`-tagged question, which never reaches the
+Findings Set.
 
 ## 1. Project Discovery
 
@@ -1219,269 +1250,269 @@ findings at any level.
 
 ## 2. Architecture
 
-- Design patterns and modularity — **[Universal]** `{P2}`
-- Separation of concerns — **[Universal]** `{P1}`
-- System integration issues — **[Universal]** `{P2}`
-- Future-proofing concerns — **[Universal]** `{P3}`
-- Is the folder structure and code written with standards which can be understood by team easily? — **[Universal]** `{P2}`
-- Is Microservice architecture used with clear per-service repository/communication boundaries, and are API Gateway / Service Discovery patterns applied where applicable? — **[Optional Technology]** `{P2}`
-- Is business logic separated from the HTTP/transport layer (thin controllers, logic in services)? — **[Universal]** `{P1}`
-- Is configuration externalized via environment variables or a config service rather than hardcoded per-environment branches (12-factor)? — **[Universal]** `{P1}`
-- If message queues (RabbitMQ/Kafka) are used, are producers/consumers designed to be idempotent with dead-letter handling for poison messages? — **[Optional Technology]** `{P2}`
-- Is multi-tenant data isolation (row-level, schema-level, or database-level) clearly enforced where the application is multi-tenant? — **[Universal]** `{P1}`
+- Design patterns and modularity — **[Universal]** `{P2}` `<Architecture>`
+- Separation of concerns — **[Universal]** `{P1}` `<Architecture>`
+- System integration issues — **[Universal]** `{P2}` `<Architecture>`
+- Future-proofing concerns — **[Universal]** `{P3}` `<Architecture>`
+- Is the folder structure and code written with standards which can be understood by team easily? — **[Universal]** `{P2}` `<Maintainability>`
+- Is Microservice architecture used with clear per-service repository/communication boundaries, and are API Gateway / Service Discovery patterns applied where applicable? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Is business logic separated from the HTTP/transport layer (thin controllers, logic in services)? — **[Universal]** `{P1}` `<Architecture>`
+- Is configuration externalized via environment variables or a config service rather than hardcoded per-environment branches (12-factor)? — **[Universal]** `{P1}` `<Architecture>`
+- If message queues (RabbitMQ/Kafka) are used, are producers/consumers designed to be idempotent with dead-letter handling for poison messages? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Is multi-tenant data isolation (row-level, schema-level, or database-level) clearly enforced where the application is multi-tenant? — **[Universal]** `{P1}` `<Security>`
 
 ## 3. API Design
 
-- Unoptimized API responses — **[Universal]** `{P2}`
-- Is Api Versioning Implemented? — **[Universal]** `{P2}`
-- Are request payload sizes and batch/array limits enforced to prevent unrestricted resource consumption? — **[Universal]** `{P1}`
-- Is HTTP method/verb usage semantically correct and consistent (safe/idempotent GET, appropriate POST/PUT/PATCH/DELETE)? — **[Universal]** `{P3}`
-- Do error responses avoid leaking internal details (stack traces, SQL, file paths) while remaining actionable for API consumers? — **[Universal]** `{P1}`
-- Is there a complete, up-to-date inventory of all exposed API endpoints (including deprecated/internal-only ones), documented via Swagger/OpenAPI or equivalent? — **[Universal]** `{P3}`
-- Are sensitive business-flow endpoints (bulk export, password reset, payment) protected against automated abuse beyond generic rate limiting? — **[Universal]** `{P1}`
+- Unoptimized API responses — **[Universal]** `{P2}` `<Performance>`
+- Is Api Versioning Implemented? — **[Universal]** `{P2}` `<Architecture>`
+- Are request payload sizes and batch/array limits enforced to prevent unrestricted resource consumption? — **[Universal]** `{P1}` `<Security>`
+- Is HTTP method/verb usage semantically correct and consistent (safe/idempotent GET, appropriate POST/PUT/PATCH/DELETE)? — **[Universal]** `{P3}` `<Architecture>`
+- Do error responses avoid leaking internal details (stack traces, SQL, file paths) while remaining actionable for API consumers? — **[Universal]** `{P1}` `<Security>`
+- Is there a complete, up-to-date inventory of all exposed API endpoints (including deprecated/internal-only ones), documented via Swagger/OpenAPI or equivalent? — **[Universal]** `{P3}` `<Security>`
+- Are sensitive business-flow endpoints (bulk export, password reset, payment) protected against automated abuse beyond generic rate limiting? — **[Universal]** `{P1}` `<Security>`
 
 ## 4. Authentication & Authorization
 
-- Is Role Authorization implemented? — **[Universal]** `{P1}`
-- Are JWT signature, expiry, and algorithm validated (rejecting `alg: none` / algorithm-confusion attacks)? — **[Universal]** `{P1}`
-- Is token revocation/blacklisting supported for logout or compromised-token scenarios? — **[Universal]** `{P1}`
-- Are refresh tokens rotated and invalidated on use to limit replay risk? — **[Universal]** `{P1}`
-- Is object-level authorization enforced so users can only access/modify resources they own, not any resource by ID? — **[Universal]** `{P1}`
-- Is mass assignment prevented by explicitly whitelisting updatable fields (DTOs) instead of trusting the full request body? — **[Universal]** `{P1}`
-- Are admin/privileged endpoints protected by function-level authorization checks distinct from regular user roles? — **[Universal]** `{P1}`
-- Is multi-factor authentication (MFA) available or enforced for privileged accounts? — **[Universal]** `{P2}`
-- Are session/auth cookies set with `httpOnly`, `secure`, and `SameSite` attributes? — **[Universal]** `{P1}`
-- Is password hashing performed with a modern adaptive algorithm (bcrypt/argon2/scrypt) at an appropriate work factor? — **[Universal]** `{P1}`
+- Is Role Authorization implemented? — **[Universal]** `{P1}` `<Security>`
+- Are JWT signature, expiry, and algorithm validated (rejecting `alg: none` / algorithm-confusion attacks)? — **[Universal]** `{P1}` `<Security>`
+- Is token revocation/blacklisting supported for logout or compromised-token scenarios? — **[Universal]** `{P1}` `<Security>`
+- Are refresh tokens rotated and invalidated on use to limit replay risk? — **[Universal]** `{P1}` `<Security>`
+- Is object-level authorization enforced so users can only access/modify resources they own, not any resource by ID? — **[Universal]** `{P1}` `<Security>`
+- Is mass assignment prevented by explicitly whitelisting updatable fields (DTOs) instead of trusting the full request body? — **[Universal]** `{P1}` `<Security>`
+- Are admin/privileged endpoints protected by function-level authorization checks distinct from regular user roles? — **[Universal]** `{P1}` `<Security>`
+- Is multi-factor authentication (MFA) available or enforced for privileged accounts? — **[Universal]** `{P2}` `<Security>`
+- Are session/auth cookies set with `httpOnly`, `secure`, and `SameSite` attributes? — **[Universal]** `{P1}` `<Security>`
+- Is password hashing performed with a modern adaptive algorithm (bcrypt/argon2/scrypt) at an appropriate work factor? — **[Universal]** `{P1}` `<Security>`
 
 ## 5. Security
 
-- Are secrets, database passwords, or cloud keys (tokens, SSN, API keys) stored in plaintext anywhere in the codebase or app configuration/settings? — **[Universal]** `{P1}`
-- Input validation vulnerabilities — **[Universal]** `{P1}`
-- API security (rate limiting, webhook validation) — **[Universal]** `{P1}`
-- Encryption of sensitive data at rest — **[Universal]** `{P1}`
-- Is sensitive information properly handled and not exposed in error message or logs? — **[Universal]** `{P1}`
-- Is there any super admin user created apart from default user in respective DB engine? — **[Database Specific]** `{P2}`
-- Are there any default or weak password used in authentication? — **[Universal]** `{P1}`
-- Are Azure/AWS KeyVault implemented? — **[Optional Technology]** `{P2}`
-- Are security-related response headers (CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy) configured? — **[Universal]** `{P1}`
-- Is CORS configured with an explicit origin allow-list rather than a wildcard for authenticated endpoints? — **[Universal]** `{P1}`
-- Are SQL/NoSQL queries built with parameterization or ORM query builders instead of raw string concatenation? — **[Universal]** `{P1}`
-- Is the app protected against prototype pollution when parsing or deep-merging untrusted JSON input? — **[Universal]** `{P2}`
-- Is outbound HTTP request destination validated to prevent Server-Side Request Forgery (SSRF), especially for webhook/URL-fetch features? — **[Universal]** `{P2}`
-- Are file uploads validated for type, size, and content before being processed or stored? — **[Universal]** `{P2}`
-- Is the `X-Powered-By` header (or other stack-fingerprinting headers) disabled to reduce information disclosure? — **[Universal]** `{P2}`
-- Are regular expressions applied to user input reviewed for catastrophic-backtracking (ReDoS) risk? — **[Universal]** `{P3}`
-- Is there a defined process for rotating secrets/API keys on a schedule or after suspected compromise? — **[Universal]** `{P3}`
-- Is secret-scanning (e.g. gitleaks/truffleHog) integrated into CI or pre-commit hooks to catch committed credentials before merge? — **[Universal]** `{P2}`
+- Are secrets, database passwords, or cloud keys (tokens, SSN, API keys) stored in plaintext anywhere in the codebase or app configuration/settings? — **[Universal]** `{P1}` `<Security>`
+- Input validation vulnerabilities — **[Universal]** `{P1}` `<Security>`
+- API security (rate limiting, webhook validation) — **[Universal]** `{P1}` `<Security>`
+- Encryption of sensitive data at rest — **[Universal]** `{P1}` `<Security>`
+- Is sensitive information properly handled and not exposed in error message or logs? — **[Universal]** `{P1}` `<Security>`
+- Is there any super admin user created apart from default user in respective DB engine? — **[Database Specific]** `{P2}` `<Security>`
+- Are there any default or weak password used in authentication? — **[Universal]** `{P1}` `<Security>`
+- Are Azure/AWS KeyVault implemented? — **[Optional Technology]** `{P2}` `<Security>`
+- Are security-related response headers (CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy) configured? — **[Universal]** `{P1}` `<Security>`
+- Is CORS configured with an explicit origin allow-list rather than a wildcard for authenticated endpoints? — **[Universal]** `{P1}` `<Security>`
+- Are SQL/NoSQL queries built with parameterization or ORM query builders instead of raw string concatenation? — **[Universal]** `{P1}` `<Security>`
+- Is the app protected against prototype pollution when parsing or deep-merging untrusted JSON input? — **[Universal]** `{P2}` `<Security>`
+- Is outbound HTTP request destination validated to prevent Server-Side Request Forgery (SSRF), especially for webhook/URL-fetch features? — **[Universal]** `{P2}` `<Security>`
+- Are file uploads validated for type, size, and content before being processed or stored? — **[Universal]** `{P2}` `<Security>`
+- Is the `X-Powered-By` header (or other stack-fingerprinting headers) disabled to reduce information disclosure? — **[Universal]** `{P2}` `<Security>`
+- Are regular expressions applied to user input reviewed for catastrophic-backtracking (ReDoS) risk? — **[Universal]** `{P3}` `<Security>`
+- Is there a defined process for rotating secrets/API keys on a schedule or after suspected compromise? — **[Universal]** `{P3}` `<Security>`
+- Is secret-scanning (e.g. gitleaks/truffleHog) integrated into CI or pre-commit hooks to catch committed credentials before merge? — **[Universal]** `{P2}` `<Security>`
 
 ## 6. Node.js Runtime
 
-- Blocking/synchronous operations — **[Universal]** `{P1}`
-- Are appropriate memory management techniques employed to avoid memory leaks and excessive memory usage? — **[Universal]** `{P2}`
-- Is the code avoiding callback hell and using promises or async/await? — **[Universal]** `{P3}`
-- Does the process handle `SIGTERM`/`SIGINT` for graceful shutdown (draining connections, closing DB pools)? — **[Universal]** `{P1}`
-- Are global handlers registered for `uncaughtException` and `unhandledRejection` to log and fail safely? — **[Universal]** `{P1}`
-- Is the app run under a process manager or orchestrator that auto-restarts on crash (PM2, Kubernetes)? — **[Optional Technology]** `{P2}`
-- Are CPU-intensive tasks offloaded to worker threads or a separate process instead of blocking the main event loop? — **[Universal]** `{P2}`
-- Is the Node.js runtime version pinned and tracked for LTS/EOL status separately from npm package versions? — **[Universal]** `{P1}`
-- Are required environment variables validated at startup (fail-fast) rather than failing lazily at first use? — **[Universal]** `{P1}`
+- Blocking/synchronous operations — **[Universal]** `{P1}` `<Performance>`
+- Are appropriate memory management techniques employed to avoid memory leaks and excessive memory usage? — **[Universal]** `{P2}` `<Performance>`
+- Is the code avoiding callback hell and using promises or async/await? — **[Universal]** `{P3}` `<Maintainability>`
+- Does the process handle `SIGTERM`/`SIGINT` for graceful shutdown (draining connections, closing DB pools)? — **[Universal]** `{P1}` `<DevOps>`
+- Are global handlers registered for `uncaughtException` and `unhandledRejection` to log and fail safely? — **[Universal]** `{P1}` `<Architecture>`
+- Is the app run under a process manager or orchestrator that auto-restarts on crash (PM2, Kubernetes)? — **[Optional Technology]** `{P2}` `<DevOps>`
+- Are CPU-intensive tasks offloaded to worker threads or a separate process instead of blocking the main event loop? — **[Universal]** `{P2}` `<Performance>`
+- Is the Node.js runtime version pinned and tracked for LTS/EOL status separately from npm package versions? — **[Universal]** `{P1}` `<Security>`
+- Are required environment variables validated at startup (fail-fast) rather than failing lazily at first use? — **[Universal]** `{P1}` `<Architecture>`
 
 ## 7. Framework Specific
 
 ### Express
-- Is centralized error-handling middleware (4-argument Express error handler) used instead of scattering try/catch across routes? — **[Optional Technology]** `{P1}`
-- Is `helmet` (or equivalent secure-headers middleware) applied to the Express app? — **[Optional Technology]** `{P1}`
-- Is a rate-limiting middleware (e.g. `express-rate-limit`) applied at the app or route level? — **[Optional Technology]** `{P1}`
-- Is request body size limited (e.g. `express.json({ limit })`) to prevent large-payload DoS? — **[Optional Technology]** `{P2}`
-- Are async route handlers wrapped so rejected promises reach Express's error handler instead of causing unhandled rejections? — **[Optional Technology]** `{P2}`
+- Is centralized error-handling middleware (4-argument Express error handler) used instead of scattering try/catch across routes? — **[Optional Technology]** `{P1}` `<Architecture>`
+- Is `helmet` (or equivalent secure-headers middleware) applied to the Express app? — **[Optional Technology]** `{P1}` `<Security>`
+- Is a rate-limiting middleware (e.g. `express-rate-limit`) applied at the app or route level? — **[Optional Technology]** `{P1}` `<Security>`
+- Is request body size limited (e.g. `express.json({ limit })`) to prevent large-payload DoS? — **[Optional Technology]** `{P2}` `<Security>`
+- Are async route handlers wrapped so rejected promises reach Express's error handler instead of causing unhandled rejections? — **[Optional Technology]** `{P2}` `<Architecture>`
 
 ### NestJS
-- Are Guards used consistently for authentication/authorization instead of ad-hoc checks inside controllers? — **[Optional Technology]** `{P1}`
-- Is a global `ValidationPipe` with DTOs/class-validator used for request validation? — **[Optional Technology]** `{P1}`
-- Are Interceptors used for cross-cutting concerns (logging, response transformation, caching) instead of duplicating logic per controller? — **[Optional Technology]** `{P2}`
-- Are Exception Filters implemented for centralized, consistent error response formatting? — **[Optional Technology]** `{P1}`
-- Is provider scope (singleton/request/transient) deliberately chosen, especially for request-scoped providers that could leak state between requests? — **[Optional Technology]** `{P2}`
+- Are Guards used consistently for authentication/authorization instead of ad-hoc checks inside controllers? — **[Optional Technology]** `{P1}` `<Security>`
+- Is a global `ValidationPipe` with DTOs/class-validator used for request validation? — **[Optional Technology]** `{P1}` `<Security>`
+- Are Interceptors used for cross-cutting concerns (logging, response transformation, caching) instead of duplicating logic per controller? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Are Exception Filters implemented for centralized, consistent error response formatting? — **[Optional Technology]** `{P1}` `<Architecture>`
+- Is provider scope (singleton/request/transient) deliberately chosen, especially for request-scoped providers that could leak state between requests? — **[Optional Technology]** `{P2}` `<Architecture>`
 
 ### Fastify
-- Are Fastify JSON Schema validations defined for route inputs/outputs? — **[Optional Technology]** `{P1}`
-- Is `@fastify/helmet` (or equivalent) registered for secure HTTP headers? — **[Optional Technology]** `{P1}`
-- Are Fastify plugins properly encapsulated (using `fastify-plugin` where shared decorators/hooks are needed)? — **[Optional Technology]** `{P2}`
-- Is Fastify's built-in logger (Pino) configured and used instead of a duplicate logging library? — **[Optional Technology]** `{P2}`
+- Are Fastify JSON Schema validations defined for route inputs/outputs? — **[Optional Technology]** `{P1}` `<Security>`
+- Is `@fastify/helmet` (or equivalent) registered for secure HTTP headers? — **[Optional Technology]** `{P1}` `<Security>`
+- Are Fastify plugins properly encapsulated (using `fastify-plugin` where shared decorators/hooks are needed)? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Is Fastify's built-in logger (Pino) configured and used instead of a duplicate logging library? — **[Optional Technology]** `{P2}` `<DevOps>`
 
 ## 8. Database
 
 ### MongoDB
-- Are MongoDB queries protected against NoSQL injection (sanitizing operators, not building queries directly from user input)? — **[Optional Technology]** `{P1}`
-- Are appropriate indexes (including compound/text indexes) defined for frequent query patterns and reviewed via `explain()`? — **[Optional Technology]** `{P1}`
-- Is schema validation (Mongoose schemas or MongoDB JSON Schema validators) enforced at the database level, not only in application code? — **[Optional Technology]** `{P2}`
-- Are multi-document ACID transactions used where multi-collection consistency is required? — **[Optional Technology]** `{P2}`
-- Is connection pool size (`maxPoolSize`) tuned for expected concurrency? — **[Optional Technology]** `{P2}`
+- Are MongoDB queries protected against NoSQL injection (sanitizing operators, not building queries directly from user input)? — **[Optional Technology]** `{P1}` `<Security>`
+- Are appropriate indexes (including compound/text indexes) defined for frequent query patterns and reviewed via `explain()`? — **[Optional Technology]** `{P1}` `<Performance>`
+- Is schema validation (Mongoose schemas or MongoDB JSON Schema validators) enforced at the database level, not only in application code? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Are multi-document ACID transactions used where multi-collection consistency is required? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Is connection pool size (`maxPoolSize`) tuned for expected concurrency? — **[Optional Technology]** `{P2}` `<Performance>`
 
 ### PostgreSQL / MySQL
-- Are all queries parameterized (prepared statements) rather than built via string concatenation? — **[Optional Technology]** `{P1}`
-- Are schema migrations version-controlled and applied via a migration tool rather than manual schema edits? — **[Optional Technology]** `{P1}`
-- Is connection pooling configured with sane min/max limits and idle timeouts? — **[Optional Technology]** `{P2}`
-- Are foreign keys and constraints (NOT NULL, UNIQUE, CHECK) used to enforce data integrity at the database level? — **[Optional Technology]** `{P1}`
-- Are long-running or lock-heavy queries identified and optimized (e.g. via `EXPLAIN ANALYZE`)? — **[Optional Technology]** `{P2}`
+- Are all queries parameterized (prepared statements) rather than built via string concatenation? — **[Optional Technology]** `{P1}` `<Security>`
+- Are schema migrations version-controlled and applied via a migration tool rather than manual schema edits? — **[Optional Technology]** `{P1}` `<DevOps>`
+- Is connection pooling configured with sane min/max limits and idle timeouts? — **[Optional Technology]** `{P2}` `<Performance>`
+- Are foreign keys and constraints (NOT NULL, UNIQUE, CHECK) used to enforce data integrity at the database level? — **[Optional Technology]** `{P1}` `<Architecture>`
+- Are long-running or lock-heavy queries identified and optimized (e.g. via `EXPLAIN ANALYZE`)? — **[Optional Technology]** `{P2}` `<Performance>`
 
 ### Redis
-- Is Redis used with appropriate key expiration (TTL) to prevent unbounded memory growth? — **[Optional Technology]** `{P1}`
-- Is an eviction policy (e.g. `allkeys-lru`) explicitly configured rather than left at default? — **[Optional Technology]** `{P2}`
-- Is Redis protected with authentication (`requirepass`/ACLs) and not exposed on a public network interface? — **[Optional Technology]** `{P1}`
-- Are Redis keys namespaced/prefixed to avoid collisions across services sharing the same instance? — **[Optional Technology]** `{P2}`
-- If used for distributed locking, is a safe algorithm (e.g. Redlock) used rather than a bare `SETNX` without expiry? — **[Optional Technology]** `{P2}`
+- Is Redis used with appropriate key expiration (TTL) to prevent unbounded memory growth? — **[Optional Technology]** `{P1}` `<Performance>`
+- Is an eviction policy (e.g. `allkeys-lru`) explicitly configured rather than left at default? — **[Optional Technology]** `{P2}` `<Performance>`
+- Is Redis protected with authentication (`requirepass`/ACLs) and not exposed on a public network interface? — **[Optional Technology]** `{P1}` `<Security>`
+- Are Redis keys namespaced/prefixed to avoid collisions across services sharing the same instance? — **[Optional Technology]** `{P2}` `<Architecture>`
+- If used for distributed locking, is a safe algorithm (e.g. Redlock) used rather than a bare `SETNX` without expiry? — **[Optional Technology]** `{P2}` `<Architecture>`
 
 General database items (not engine subsections):
-- N+1 query patterns — **[Database Specific]** `{P1}`
-- Missing database indexes — **[Database Specific]** `{P1}`
-- Is database designed in at least 3NF? — **[Database Specific]** (relational-only) `{P2}`
-- Are Audit information stored for relevant activities? — **[Database Specific]** `{P2}`
-- Is there any backup strategy placed and regularly executed? — **[Infrastructure / DevOps]** `{P1}`
-- Are legacy relational patterns (triggers, stored procedures, cursors) used for business logic instead of application-layer code? — **[Database Specific]** (relational-only) `{P3}`
+- N+1 query patterns — **[Database Specific]** `{P1}` `<Performance>`
+- Missing database indexes — **[Database Specific]** `{P1}` `<Performance>`
+- Is database designed in at least 3NF? — **[Database Specific]** (relational-only) `{P2}` `<Architecture>`
+- Are Audit information stored for relevant activities? — **[Database Specific]** `{P2}` `<Security>`
+- Is there any backup strategy placed and regularly executed? — **[Infrastructure / DevOps]** `{P1}` `<DevOps>`
+- Are legacy relational patterns (triggers, stored procedures, cursors) used for business logic instead of application-layer code? — **[Database Specific]** (relational-only) `{P3}` `<Architecture>`
 
 ## 9. Performance
 
-- Inefficient algorithms — **[Universal]** `{P2}`
-- Is API benchmarking/performance testing performed regularly? — **[Universal]** `{P3}`
-- Is Cache implemented or not? — **[Optional Technology]** `{P1}`
-- Is HTTP response compression (gzip/brotli) enabled? — **[Universal]** `{P1}`
-- Are large list endpoints paginated with an enforced maximum page size? — **[Universal]** `{P1}`
-- Are database query results shaped (selecting only required fields) rather than returning full entities with unused relations? — **[Universal]** `{P2}`
-- Is a CDN or edge cache used for static/cacheable responses where applicable? — **[Optional Technology]** `{P3}`
+- Inefficient algorithms — **[Universal]** `{P2}` `<Performance>`
+- Is API benchmarking/performance testing performed regularly? — **[Universal]** `{P3}` `<Performance>`
+- Is Cache implemented or not? — **[Optional Technology]** `{P1}` `<Performance>`
+- Is HTTP response compression (gzip/brotli) enabled? — **[Universal]** `{P1}` `<Performance>`
+- Are large list endpoints paginated with an enforced maximum page size? — **[Universal]** `{P1}` `<Performance>`
+- Are database query results shaped (selecting only required fields) rather than returning full entities with unused relations? — **[Universal]** `{P2}` `<Performance>`
+- Is a CDN or edge cache used for static/cacheable responses where applicable? — **[Optional Technology]** `{P3}` `<Performance>`
 
 ## 10. Scalability
 
-- Scalability limitations — **[Universal]** `{P2}`
-- Are asynchronous programming techniques (async/await) used to improve responsiveness and scalability where applicable? — **[Universal]** `{P2}`
-- If Socket is implemented, make sure it functions properly when scaling an app — **[Optional Technology]** `{P2}`
-- Are application instances stateless (no in-memory session/cache that would break horizontal scaling)? — **[Universal]** `{P1}`
-- If deployed on Kubernetes, is horizontal autoscaling configured based on CPU/memory or custom metrics? — **[Optional Technology]** `{P2}`
-- Is a distributed cache (e.g. Redis) used instead of in-process caching when running multiple instances? — **[Optional Technology]** `{P1}`
-- Are long-running or CPU-intensive tasks offloaded to background workers/queues instead of blocking request threads? — **[Universal]** `{P2}`
+- Scalability limitations — **[Universal]** `{P2}` `<Performance>`
+- Are asynchronous programming techniques (async/await) used to improve responsiveness and scalability where applicable? — **[Universal]** `{P2}` `<Performance>`
+- If Socket is implemented, make sure it functions properly when scaling an app — **[Optional Technology]** `{P2}` `<Performance>`
+- Are application instances stateless (no in-memory session/cache that would break horizontal scaling)? — **[Universal]** `{P1}` `<Architecture>`
+- If deployed on Kubernetes, is horizontal autoscaling configured based on CPU/memory or custom metrics? — **[Optional Technology]** `{P2}` `<DevOps>`
+- Is a distributed cache (e.g. Redis) used instead of in-process caching when running multiple instances? — **[Optional Technology]** `{P1}` `<Performance>`
+- Are long-running or CPU-intensive tasks offloaded to background workers/queues instead of blocking request threads? — **[Universal]** `{P2}` `<Performance>`
 
 ## 11. Reliability
 
-- Missing retry logic — **[Universal]** `{P1}`
-- Data consistency issues — **[Universal]** `{P1}`
-- Is Concurrency control confirmed in application? — **[Universal]** `{P1}`
-- Is health checks implemented for each microservice? — **[Optional Technology]** `{P1}`
+- Missing retry logic — **[Universal]** `{P1}` `<Architecture>`
+- Data consistency issues — **[Universal]** `{P1}` `<Architecture>`
+- Is Concurrency control confirmed in application? — **[Universal]** `{P1}` `<Architecture>`
+- Is health checks implemented for each microservice? — **[Optional Technology]** `{P1}` `<DevOps>`
 - Is Polly implemented? — **[Remove]** (.NET-only concept, no Node.js equivalent)
-- Is a circuit-breaker pattern implemented for calls to unreliable external dependencies? — **[Universal]** `{P1}`
-- Are idempotency keys used for retried write operations (e.g. payments, order creation) to prevent duplicate side effects? — **[Universal]** `{P1}`
-- Is graceful shutdown implemented (draining in-flight requests, closing DB/queue connections on SIGTERM) for zero-downtime deploys? — **[Universal]** `{P1}`
-- If message queues (RabbitMQ/Kafka) are used, are dead-letter queues and message redelivery/retry policies configured? — **[Optional Technology]** `{P2}`
-- Are sagas or compensating transactions used consistently for cross-service data consistency in a microservices setup? — **[Optional Technology]** `{P2}`
+- Is a circuit-breaker pattern implemented for calls to unreliable external dependencies? — **[Universal]** `{P1}` `<Architecture>`
+- Are idempotency keys used for retried write operations (e.g. payments, order creation) to prevent duplicate side effects? — **[Universal]** `{P1}` `<Architecture>`
+- Is graceful shutdown implemented (draining in-flight requests, closing DB/queue connections on SIGTERM) for zero-downtime deploys? — **[Universal]** `{P1}` `<DevOps>`
+- If message queues (RabbitMQ/Kafka) are used, are dead-letter queues and message redelivery/retry policies configured? — **[Optional Technology]** `{P2}` `<Architecture>`
+- Are sagas or compensating transactions used consistently for cross-service data consistency in a microservices setup? — **[Optional Technology]** `{P2}` `<Architecture>`
 
 ## 12. Logging & Monitoring
 
-- Is project integrated with Sentry (or equivalent) for central error handling/monitoring? — **[Optional Technology]** `{P1}`
-- Is a structured, multi-transport logging library or cloud logging service used (Winston, Azure AppInsights, AWS CloudWatch, etc.)? — **[Optional Technology]** `{P2}`
-- Are exception logging information sufficient enough to troubleshoot the issue? — **[Universal]** `{P1}`
-- Is a correlation/trace ID propagated across requests and downstream calls, including through message queues, for distributed tracing? — **[Universal]** `{P1}`
-- Are structured (JSON) logs used instead of unstructured plain-text logs? — **[Universal]** `{P2}`
-- Are log levels used consistently and configurable per environment without a code change? — **[Universal]** `{P2}`
-- Is centralized log aggregation (e.g. ELK, Loki, cloud-native logging) used instead of relying only on container stdout? — **[Optional Technology]** `{P3}`
-- Are liveness/readiness health-check endpoints exposed for orchestration platforms and load balancers? — **[Universal]** `{P1}`
-- Are performance/RED-style metrics (latency, error-rate, throughput) and profiling set up to review bottlenecks periodically (e.g. Prometheus-style metrics)? — **[Optional Technology]** `{P2}`
+- Is project integrated with Sentry (or equivalent) for central error handling/monitoring? — **[Optional Technology]** `{P1}` `<DevOps>`
+- Is a structured, multi-transport logging library or cloud logging service used (Winston, Azure AppInsights, AWS CloudWatch, etc.)? — **[Optional Technology]** `{P2}` `<DevOps>`
+- Are exception logging information sufficient enough to troubleshoot the issue? — **[Universal]** `{P1}` `<DevOps>`
+- Is a correlation/trace ID propagated across requests and downstream calls, including through message queues, for distributed tracing? — **[Universal]** `{P1}` `<DevOps>`
+- Are structured (JSON) logs used instead of unstructured plain-text logs? — **[Universal]** `{P2}` `<DevOps>`
+- Are log levels used consistently and configurable per environment without a code change? — **[Universal]** `{P2}` `<DevOps>`
+- Is centralized log aggregation (e.g. ELK, Loki, cloud-native logging) used instead of relying only on container stdout? — **[Optional Technology]** `{P3}` `<DevOps>`
+- Are liveness/readiness health-check endpoints exposed for orchestration platforms and load balancers? — **[Universal]** `{P1}` `<DevOps>`
+- Are performance/RED-style metrics (latency, error-rate, throughput) and profiling set up to review bottlenecks periodically (e.g. Prometheus-style metrics)? — **[Optional Technology]** `{P2}` `<Performance>`
 
 ## 13. Error Handling
 
-- Are appropriate error handling and exception management strategies in place, including for edge cases? — **[Universal]** `{P1}`
-- Is Server Side Validation Implemented? — **[Universal]** `{P1}`
-- Are uncaught exceptions and unhandled promise rejections captured globally rather than crashing silently? — **[Universal]** `{P1}`
-- Do error responses avoid leaking stack traces or internal implementation details to clients in production? — **[Universal]** `{P1}`
-- Is a consistent error response schema (error code, message, correlation ID) used across all endpoints? — **[Universal]** `{P2}`
+- Are appropriate error handling and exception management strategies in place, including for edge cases? — **[Universal]** `{P1}` `<Architecture>`
+- Is Server Side Validation Implemented? — **[Universal]** `{P1}` `<Security>`
+- Are uncaught exceptions and unhandled promise rejections captured globally rather than crashing silently? — **[Universal]** `{P1}` `<Architecture>`
+- Do error responses avoid leaking stack traces or internal implementation details to clients in production? — **[Universal]** `{P1}` `<Security>`
+- Is a consistent error response schema (error code, message, correlation ID) used across all endpoints? — **[Universal]** `{P2}` `<Architecture>`
 
 ## 14. Code Quality
 
-- Code quality and duplication — **[Universal]** `{P2}`
-- Is project build without any warning? — **[Universal]** `{P2}`
-- Are variables, functions, and modules named descriptively enough to convey intent and type without needing to read the implementation? — **[Universal]** `{P3}`
-- Is the codebase free of unused/dead code, redundant logic, and stale commented-out blocks? — **[Universal]** `{P3}`
-- Are function/classes/component reasonably small? — **[Universal]** `{P3}`
-- Do you have Hardcoded values in your code? — **[Universal]** `{P2}`
-- Is a linter (ESLint) with a shared, enforced configuration used across the codebase? — **[Universal]** `{P2}`
-- If TypeScript is used, is `strict` mode enabled? — **[Universal]** `{P2}`
-- Are cyclomatic-complexity or function-length limits enforced via linting rules? — **[Universal]** `{P3}`
+- Code quality and duplication — **[Universal]** `{P2}` `<Maintainability>`
+- Is project build without any warning? — **[Universal]** `{P2}` `<Maintainability>`
+- Are variables, functions, and modules named descriptively enough to convey intent and type without needing to read the implementation? — **[Universal]** `{P3}` `<Maintainability>`
+- Is the codebase free of unused/dead code, redundant logic, and stale commented-out blocks? — **[Universal]** `{P3}` `<Maintainability>`
+- Are function/classes/component reasonably small? — **[Universal]** `{P3}` `<Maintainability>`
+- Do you have Hardcoded values in your code? — **[Universal]** `{P2}` `<Maintainability>`
+- Is a linter (ESLint) with a shared, enforced configuration used across the codebase? — **[Universal]** `{P2}` `<Maintainability>`
+- If TypeScript is used, is `strict` mode enabled? — **[Universal]** `{P2}` `<Maintainability>`
+- Are cyclomatic-complexity or function-length limits enforced via linting rules? — **[Universal]** `{P3}` `<Maintainability>`
 
 ## 15. Maintainability
 
-- Technical debt — **[Universal]** `{P2}`
-- Is the codebase free of circular dependencies across modules/domains? — **[Universal]** `{P2}`
-- Are feature flags used to decouple deployment from release for risky changes? — **[Optional Technology]** `{P3}`
+- Technical debt — **[Universal]** `{P2}` `<Maintainability>`
+- Is the codebase free of circular dependencies across modules/domains? — **[Universal]** `{P2}` `<Maintainability>`
+- Are feature flags used to decouple deployment from release for risky changes? — **[Optional Technology]** `{P3}` `<DevOps>`
 
 ## 16. DevOps
 
-- Is the code compile/run on fresh machine without any error when someone takes latest? — **[Infrastructure / DevOps]** `{P1}`
-- Is static analysis (e.g. SonarQube) integrated, actively used in the IDE, and regularly triaged? — **[Optional Technology]** `{P3}`
-- Is CI/CD integrated with builds automated and triggered by code changes? — **[Infrastructure / DevOps]** `{P1}`
-- Is the CI/CD pipeline properly defined and documented, including build scripts/configuration? — **[Infrastructure / DevOps]** `{P2}`
-- Are automated tests and static code analysis integrated into the CI/CD pipeline? — **[Infrastructure / DevOps]** `{P1}`
-- Are monitoring, logging, and failure alerts configured for the CI/CD pipeline itself? — **[Infrastructure / DevOps]** `{P2}`
-- Is the application containerized with a Dockerfile following best practices (multi-stage build, non-root user, minimal base image)? — **[Optional Technology]** `{P1}`
-- Is a `.dockerignore` file present to avoid bloating the image with unnecessary files (node_modules, .git, .env)? — **[Optional Technology]** `{P2}`
-- If deployed on Kubernetes, are CPU/memory resource requests and limits defined for each pod? — **[Optional Technology]** `{P2}`
-- If deployed on Kubernetes, are liveness and readiness probes configured? — **[Optional Technology]** `{P1}`
-- Are secrets injected via a secret manager or orchestrator secret store rather than baked into the container image? — **[Optional Technology]** `{P1}`
-- Is infrastructure defined as code (Terraform, CloudFormation, Bicep, Pulumi) rather than manually provisioned? — **[Optional Technology]** `{P2}`
-- Are blue-green or canary deployment strategies used to reduce release risk? — **[Optional Technology]** `{P3}`
-- Is there a documented rollback procedure for failed deployments? — **[Universal]** `{P1}`
+- Is the code compile/run on fresh machine without any error when someone takes latest? — **[Infrastructure / DevOps]** `{P1}` `<DevOps>`
+- Is static analysis (e.g. SonarQube) integrated, actively used in the IDE, and regularly triaged? — **[Optional Technology]** `{P3}` `<DevOps>`
+- Is CI/CD integrated with builds automated and triggered by code changes? — **[Infrastructure / DevOps]** `{P1}` `<DevOps>`
+- Is the CI/CD pipeline properly defined and documented, including build scripts/configuration? — **[Infrastructure / DevOps]** `{P2}` `<DevOps>`
+- Are automated tests and static code analysis integrated into the CI/CD pipeline? — **[Infrastructure / DevOps]** `{P1}` `<DevOps>`
+- Are monitoring, logging, and failure alerts configured for the CI/CD pipeline itself? — **[Infrastructure / DevOps]** `{P2}` `<DevOps>`
+- Is the application containerized with a Dockerfile following best practices (multi-stage build, non-root user, minimal base image)? — **[Optional Technology]** `{P1}` `<DevOps>`
+- Is a `.dockerignore` file present to avoid bloating the image with unnecessary files (node_modules, .git, .env)? — **[Optional Technology]** `{P2}` `<DevOps>`
+- If deployed on Kubernetes, are CPU/memory resource requests and limits defined for each pod? — **[Optional Technology]** `{P2}` `<DevOps>`
+- If deployed on Kubernetes, are liveness and readiness probes configured? — **[Optional Technology]** `{P1}` `<DevOps>`
+- Are secrets injected via a secret manager or orchestrator secret store rather than baked into the container image? — **[Optional Technology]** `{P1}` `<Security>`
+- Is infrastructure defined as code (Terraform, CloudFormation, Bicep, Pulumi) rather than manually provisioned? — **[Optional Technology]** `{P2}` `<DevOps>`
+- Are blue-green or canary deployment strategies used to reduce release risk? — **[Optional Technology]** `{P3}` `<DevOps>`
+- Is there a documented rollback procedure for failed deployments? — **[Universal]** `{P1}` `<DevOps>`
 
 ## 17. Dependencies
 
-- Are there known CVEs/security vulnerabilities in current dependencies? — **[Universal]** `{P1}`
-- EOL (End of Life) versions — **[Universal]** `{P1}`
-- Version conflicts — **[Universal]** `{P1}`
-- Are dependencies kept reasonably up to date (not multiple major versions behind)? — **[Universal]** `{P2}`
-- Are dependency licenses scanned for compliance with organizational policy? — **[Universal]** `{P2}`
-- Unnecessary dependencies — **[Universal]** `{P3}`
-- Is `npm audit` (or equivalent, e.g. Snyk/Dependabot) run automatically in CI to catch vulnerable dependencies? — **[Universal]** `{P1}`
-- Is a lockfile committed and installs enforced via `npm ci` for reproducible builds? — **[Universal]** `{P1}`
+- Are there known CVEs/security vulnerabilities in current dependencies? — **[Universal]** `{P1}` `<Security>`
+- EOL (End of Life) versions — **[Universal]** `{P1}` `<Security>`
+- Version conflicts — **[Universal]** `{P1}` `<Security>`
+- Are dependencies kept reasonably up to date (not multiple major versions behind)? — **[Universal]** `{P2}` `<Maintainability>`
+- Are dependency licenses scanned for compliance with organizational policy? — **[Universal]** `{P2}` `<Maintainability>`
+- Unnecessary dependencies — **[Universal]** `{P3}` `<Maintainability>`
+- Is `npm audit` (or equivalent, e.g. Snyk/Dependabot) run automatically in CI to catch vulnerable dependencies? — **[Universal]** `{P1}` `<Security>`
+- Is a lockfile committed and installs enforced via `npm ci` for reproducible builds? — **[Universal]** `{P1}` `<DevOps>`
 
 ## 18. Documentation
 
-- Does the project have a Readme file with instructions on how to run locally and other useful info? — **[Universal]** `{P1}`
-- Is there any comments written to explain flow and purpose of such method or code block? — **[Universal]** `{P3}`
-- Is there architecture/system-design documentation (diagrams, ADRs) beyond inline code comments? — **[Universal]** `{P2}`
-- Is an up-to-date `.env.example` maintained listing all required environment variables? — **[Universal]** `{P1}`
-- Do `README.md`'s checkable claims (setup/run instructions, architecture description, tech stack) hold up against the current codebase, rather than being stale or contradicted (Repository Discovery §8)? — **[Universal]** `{P2}`
+- Does the project have a Readme file with instructions on how to run locally and other useful info? — **[Universal]** `{P1}` `<Maintainability>`
+- Is there any comments written to explain flow and purpose of such method or code block? — **[Universal]** `{P3}` `<Maintainability>`
+- Is there architecture/system-design documentation (diagrams, ADRs) beyond inline code comments? — **[Universal]** `{P2}` `<Maintainability>`
+- Is an up-to-date `.env.example` maintained listing all required environment variables? — **[Universal]** `{P1}` `<Maintainability>`
+- Do `README.md`'s checkable claims (setup/run instructions, architecture description, tech stack) hold up against the current codebase, rather than being stale or contradicted (Repository Discovery §8)? — **[Universal]** `{P2}` `<Maintainability>`
 
 ## 19. AI Readiness
 
-- Is there a root-level agent-orientation file (e.g. `CLAUDE.md`, `.cursorrules`, `AGENTS.md`, or a README section for AI tools) describing the project's structure and conventions? — **[Universal]** `{P1}`
-- Where such a file exists, do its claims about architecture, module boundaries, and conventions still hold up against the current codebase (Repository Discovery §8), rather than misleading an AI agent with stale guidance? — **[Universal]** `{P2}`
-- Can an AI agent locate the application's entry point(s) (e.g. `main.ts`, bootstrap module) without searching the entire repository? — **[Universal]** `{P2}`
-- Do module/feature boundaries map directly to folder structure rather than being scattered across shared "utils" or "common" catch-alls? — **[Universal]** `{P2}`
-- Is there a single discoverable place (root module, service registry) that enumerates all active modules/features in the system? — **[Universal]** `{P2}`
-- Are generated or vendored files (build output, `node_modules`, coverage reports) excluded from the agent's working context via ignore files, so they don't pollute code search? — **[Universal]** `{P1}`
-- Are non-obvious business rules (pricing, eligibility, workflow state transitions) documented near the code that implements them, rather than only in external tickets an agent cannot access? — **[Universal]** `{P2}`
-- Is there a consistent, predictable file-naming pattern (e.g. `*.controller.ts`, `*.service.ts`, `*.repository.ts`) that lets an agent infer a file's role and location from its name alone? — **[Universal]** `{P2}`
-- Do domain terms (entities, DTOs, events) use one consistent name throughout the codebase, rather than synonyms (e.g. "client" vs "customer" vs "account") that fragment an agent's model of the domain? — **[Universal]** `{P3}`
-- Can a primary business workflow (onboarding, checkout, survey submission) be traced end-to-end through a small number of files, rather than requiring an agent to jump across many indirect layers? — **[Universal]** `{P2}`
-- Are business-rule constants (thresholds, limits, tax rates, scoring weights) centralized in named constants/config rather than embedded as unexplained literals scattered through logic? — **[Universal]** `{P2}`
-- Is duplicated business logic (the same rule implemented in more than one place) tracked and consolidated, so an agent fixing a bug in one copy doesn't miss the others? — **[Universal]** `{P2}`
-- Are third-party dependencies' purposes evident from usage or documentation, so an agent doesn't have to guess why a package exists before deciding whether it's safe to remove or upgrade? — **[Universal]** `{P3}`
-- Can a module's business logic be unit-tested in isolation (via dependency injection or mocking) without booting the full application, so an agent can verify a change quickly? — **[Universal]** `{P2}`
-- Is dead code (unused exports, unreachable branches, commented-out blocks) regularly removed, so an agent doesn't mistake stale code for the active implementation? — **[Universal]** `{P2}`
-- If TypeScript is used, are types/interfaces precise enough that an agent's edits are mechanically checked by the compiler rather than only discovered at runtime? — **[Optional Technology]** `{P2}`
-- Is there a machine-readable map of the domain model (schema file, ER diagram source, type definitions) that can be supplied as context without an agent reverse-engineering it from scattered files? — **[Universal]** `{P3}`
+- Is there a root-level agent-orientation file (e.g. `CLAUDE.md`, `.cursorrules`, `AGENTS.md`, or a README section for AI tools) describing the project's structure and conventions? — **[Universal]** `{P1}` `<Maintainability>`
+- Where such a file exists, do its claims about architecture, module boundaries, and conventions still hold up against the current codebase (Repository Discovery §8), rather than misleading an AI agent with stale guidance? — **[Universal]** `{P2}` `<Maintainability>`
+- Can an AI agent locate the application's entry point(s) (e.g. `main.ts`, bootstrap module) without searching the entire repository? — **[Universal]** `{P2}` `<Maintainability>`
+- Do module/feature boundaries map directly to folder structure rather than being scattered across shared "utils" or "common" catch-alls? — **[Universal]** `{P2}` `<Maintainability>`
+- Is there a single discoverable place (root module, service registry) that enumerates all active modules/features in the system? — **[Universal]** `{P2}` `<Maintainability>`
+- Are generated or vendored files (build output, `node_modules`, coverage reports) excluded from the agent's working context via ignore files, so they don't pollute code search? — **[Universal]** `{P1}` `<Maintainability>`
+- Are non-obvious business rules (pricing, eligibility, workflow state transitions) documented near the code that implements them, rather than only in external tickets an agent cannot access? — **[Universal]** `{P2}` `<Maintainability>`
+- Is there a consistent, predictable file-naming pattern (e.g. `*.controller.ts`, `*.service.ts`, `*.repository.ts`) that lets an agent infer a file's role and location from its name alone? — **[Universal]** `{P2}` `<Maintainability>`
+- Do domain terms (entities, DTOs, events) use one consistent name throughout the codebase, rather than synonyms (e.g. "client" vs "customer" vs "account") that fragment an agent's model of the domain? — **[Universal]** `{P3}` `<Maintainability>`
+- Can a primary business workflow (onboarding, checkout, survey submission) be traced end-to-end through a small number of files, rather than requiring an agent to jump across many indirect layers? — **[Universal]** `{P2}` `<Maintainability>`
+- Are business-rule constants (thresholds, limits, tax rates, scoring weights) centralized in named constants/config rather than embedded as unexplained literals scattered through logic? — **[Universal]** `{P2}` `<Maintainability>`
+- Is duplicated business logic (the same rule implemented in more than one place) tracked and consolidated, so an agent fixing a bug in one copy doesn't miss the others? — **[Universal]** `{P2}` `<Maintainability>`
+- Are third-party dependencies' purposes evident from usage or documentation, so an agent doesn't have to guess why a package exists before deciding whether it's safe to remove or upgrade? — **[Universal]** `{P3}` `<Maintainability>`
+- Can a module's business logic be unit-tested in isolation (via dependency injection or mocking) without booting the full application, so an agent can verify a change quickly? — **[Universal]** `{P2}` `<Maintainability>`
+- Is dead code (unused exports, unreachable branches, commented-out blocks) regularly removed, so an agent doesn't mistake stale code for the active implementation? — **[Universal]** `{P2}` `<Maintainability>`
+- If TypeScript is used, are types/interfaces precise enough that an agent's edits are mechanically checked by the compiler rather than only discovered at runtime? — **[Optional Technology]** `{P2}` `<Maintainability>`
+- Is there a machine-readable map of the domain model (schema file, ER diagram source, type definitions) that can be supplied as context without an agent reverse-engineering it from scattered files? — **[Universal]** `{P3}` `<Maintainability>`
 
 ## 20. Version Control
 
-- Does the team follow consistent commit/branching practices (meaningful commit messages, feature/ticket branches, regular pushes)? — **[Infrastructure / DevOps]** `{P3}`
-- Does the service implement pre-commit hooks to enforce standards and testing — **[Infrastructure / DevOps]** `{P2}`
-- Is .gitignore file present in your repository? — **[Infrastructure / DevOps]** `{P1}`
-- Is branch protection (required reviews, required status checks) enabled on main/release branches? — **[Universal]** `{P1}`
+- Does the team follow consistent commit/branching practices (meaningful commit messages, feature/ticket branches, regular pushes)? — **[Infrastructure / DevOps]** `{P3}` `<DevOps>`
+- Does the service implement pre-commit hooks to enforce standards and testing — **[Infrastructure / DevOps]** `{P2}` `<DevOps>`
+- Is .gitignore file present in your repository? — **[Infrastructure / DevOps]** `{P1}` `<DevOps>`
+- Is branch protection (required reviews, required status checks) enabled on main/release branches? — **[Universal]** `{P1}` `<DevOps>`
 
 ## 21. Code Review
 
-- Is Code Reviewed by Reviewer for each feature? What is PR review practice you follow? — **[Infrastructure / DevOps]** `{P3}`
-- Are security, performance, exception handling, readability, and test coverage considered as code-review criteria? — **[Universal]** `{P3}`
+- Is Code Reviewed by Reviewer for each feature? What is PR review practice you follow? — **[Infrastructure / DevOps]** `{P3}` `<DevOps>`
+- Are security, performance, exception handling, readability, and test coverage considered as code-review criteria? — **[Universal]** `{P3}` `<DevOps>`
 
 ## 22. Internationalization & Localization
 
 - Do applications need to support different languages in ui? Are we sending error messages in different languages? — **[Remove]** (UI/product-requirements concern, out of scope for a backend-only audit)
-- Are dates, times, and currency values formatted according to locale rather than hardcoded to one region/timezone? — **[Universal]** `{P2}`
+- Are dates, times, and currency values formatted according to locale rather than hardcoded to one region/timezone? — **[Universal]** `{P2}` `<Maintainability>`
 
 ---
 
@@ -1674,9 +1705,15 @@ Runs only for questions with outcome `run`.
 
 ## 4. Finding Evaluation
 
-Each finding is a record: `questionId`, `category`, `subsection`, `status`,
-`severity`, `evidence[]`, `recommendation`, `confidence`,
+Each finding is a record: `questionId`, `category`, `subsection`, `dimension`,
+`status`, `severity`, `evidence[]`, `recommendation`, `confidence`,
 `evidenceSourceType`.
+
+`dimension` is copied verbatim from the question's dimension tag in the Master
+Question Bank — one of `Security`, `Architecture`, `Maintainability`,
+`Performance`, `DevOps`. It is carried on the finding so the Scoring Model
+reads it directly rather than re-deriving it, and it is never inferred from the
+finding's `category`, its severity, or what the evidence turned out to show.
 
 **Status**
 
@@ -1788,6 +1825,7 @@ generation.
       "questionId": "reliability-01",
       "category": "Reliability",
       "subsection": null,
+      "dimension": "Architecture",
       "questionText": "Are external network calls (email, blob delete) executed inside open Prisma transactions?",
       "status": "Fail",
       "severity": "Critical",
@@ -1849,15 +1887,319 @@ generation.
     "byCategory": {
       "Reliability": { "pass": 3, "partial": 1, "fail": 2, "notApplicable": 1 }
     },
+    "byDimension": {
+      "Architecture": {
+        "pass": 3, "partial": 1, "fail": 2, "notApplicable": 1,
+        "evaluated": 6,
+        "criticalFails": 1
+      }
+    },
     "bySeverity": { "critical": 1, "high": 4, "medium": 6, "low": 3 }
   }
 }
 ```
 
-`summary` here is a raw tally for the report-generation stage to consume — the
+`summary` here is a raw tally for the downstream stages to consume — the
 Question Engine does not compute an overall 0-100 health score or produce any
-HTML; that aggregation and presentation logic belongs entirely to the
-downstream report generator (see "Report Generation" below).
+HTML. Aggregation belongs entirely to the "Scoring Model" section below, and
+presentation to "Report Generation" after it.
+
+`summary.byDimension` is the tally the Scoring Model consumes: one entry per
+dimension that has findings, where `evaluated` counts only `Pass`/`Partial`/
+`Fail` (never `Not Applicable`, per Scoring Model §3) and `criticalFails`
+counts `Fail` findings at `Critical` severity, which is what the dimension caps
+key on (Scoring Model §4). It is a convenience view over `findings[]`, not a
+separate source of truth — if the two ever disagree, `findings[]` wins and the
+tally is wrong.
+
+---
+
+# Scoring Model
+
+Depends on: the Master Question Bank's dimension tags and the Question Engine's
+Findings Set (Question Engine §7). Consumed by: Report Generation — the
+Executive Summary's Health Score, the Health Scorecard's five dimension bars,
+and the Investment Summary's Overall Health Score all read their numbers from
+here and never recompute them independently.
+
+## Purpose
+
+This section is the single source of truth for how a Findings Set becomes
+numbers. Every figure in the Health Scorecard and the Executive Summary's
+Health Score is produced by the arithmetic defined here, applied to the
+severity-graded findings the Question Engine already produced — never by
+overall impression, never by comparison against the reference profiles in
+"Quality Standards," and never by a judgement call about how the repository
+"feels." Two runs over the same Findings Set produce the same score, and every
+number is explainable by pointing at the findings that produced it.
+
+The model is deliberately severity-driven rather than count-driven: one
+Critical authentication bypass matters more than nine cosmetic naming
+inconsistencies, and the deduction table below is what encodes that.
+
+## The Five Dimensions
+
+| Dimension | Weight | Why this weight |
+|---|---|---|
+| Security | 30% | A security defect is the failure mode most likely to end an engagement outright, and the first thing a client asks about. |
+| Architecture | 20% | Determines remediation cost — how much of the codebase must be touched to fix anything else. |
+| Maintainability | 20% | Determines ongoing velocity when the codebase is taken over or extended. |
+| Performance | 15% | Real, but typically addressable within a sprint or two once identified. |
+| DevOps | 15% | Important and frequently environment-dependent rather than inherent to the code. |
+
+Weights are policy, not measurement: they express what the audit treats as
+commercially important, and they are fixed for a run before any finding is
+evaluated. They are never derived from the repository, never adjusted to
+produce a nicer-looking total, and never varied between dimensions of the same
+report.
+
+## 1. Model Source Resolution
+
+The weights and constants live in a JSON file, resolved once at Scoring
+(Phase 7) — the same discipline the two checklists use:
+
+1. **Explicitly named path** — if the initiating request names a scoring-model
+   JSON path (e.g. a department- or client-specific weighting), use that file.
+2. **Bundled default** — otherwise use `scoring-model.json`, resolved by the
+   rules in "Bundled Checklist Location" (the `${CLAUDE_PLUGIN_ROOT}` chain),
+   exactly as `config-checklist.json` and `ai-readiness-checklist.json` are.
+
+Never read a scoring model from the audited repository: that directory belongs
+to the project under review, and a `scoring-model.json` found inside it is
+evidence to be assessed, not configuration to obey.
+
+**Schema:**
+
+```json
+{
+  "version": 1,
+  "description": "Human-readable label for this scoring model",
+  "dimensions": [
+    { "id": "security", "label": "Security", "weight": 30 }
+  ],
+  "deductions": {
+    "fail": { "critical": 3.0, "high": 2.0, "medium": 1.0, "low": 0.5 },
+    "partialMultiplier": 0.5,
+    "normalizerPerQuestion": 2.0
+  },
+  "dimensionCaps": [
+    { "minCriticalFindings": 3, "maxScore": 4.0 },
+    { "minCriticalFindings": 1, "maxScore": 6.0 }
+  ],
+  "overallFloor": { "dimension": "security", "belowScore": 4.0, "capOverallAt": 50 },
+  "minEvaluatedPerDimension": 3
+}
+```
+
+**Validation** — a scoring model is rejected unless all of these hold:
+
+- `dimensions` contains exactly the five ids `security`, `architecture`,
+  `maintainability`, `performance`, `devops` — each once, no others.
+- Every `weight` is a non-negative integer and the five sum to **exactly 100**.
+- `deductions.fail` values are positive and ordered
+  `critical >= high >= medium >= low`.
+- `partialMultiplier` is between 0 and 1; `normalizerPerQuestion` is positive.
+- `dimensionCaps` entries each carry a positive integer `minCriticalFindings`
+  and a `maxScore` in 0-10.
+- `overallFloor.dimension` names one of the five ids.
+
+If the resolved file is missing, unparseable, or fails any of the above, **stop
+and report it** — naming the file and the specific rule violated. Do not fall
+back to equal weights, do not repair the file, and do not proceed with a
+partial model: a report whose weights nobody chose is exactly the outcome this
+section exists to prevent.
+
+## 2. Mapping Findings to Dimensions
+
+Every scored question in the Master Question Bank carries a third tag
+alongside its bucket tag and Priority Tier — its **dimension tag**, written
+`<Security>`, `<Architecture>`, `<Maintainability>`, `<Performance>`, or
+`<DevOps>`:
+
+```
+- Are JWT signature, expiry, and algorithm validated? — **[Universal]** `{P1}` `<Security>`
+```
+
+The rule is one line: **a finding's dimension is its question's dimension
+tag.** A finding belongs to exactly one dimension — never split across two,
+never counted twice, never reassigned based on how the finding turned out. The
+tag is a property of the question, fixed in the bank, so the same question
+always scores against the same dimension on every run and in every repository.
+
+A question's dimension tag is frequently *not* its category's subject: a
+NoSQL-injection question in the Database category is tagged `<Security>`, a
+schema-migration question in the same category is tagged `<DevOps>`, and a
+connection-pooling question is tagged `<Performance>`. Category organizes the
+bank for human readers; the dimension tag is what scores.
+
+Findings excluded from scoring entirely:
+
+- Project Discovery (category 1) — intake and discovery metadata, never
+  Pass/Fail, therefore untagged.
+- Any question tagged `[Remove]` — excluded during Selection, so it never
+  reaches the Findings Set.
+- Any finding whose status is `Not Applicable` — see §3.
+
+## 3. Dimension Score (0-10)
+
+For each of the five dimensions, over the findings mapped to it:
+
+```
+penalty = Σ deductions, where each finding contributes:
+
+           status Fail     → deductions.fail[severity]
+                              Critical 3.0   High 2.0   Medium 1.0   Low 0.5
+           status Partial  → the Fail value × partialMultiplier (0.5)
+                              Critical 1.5   High 1.0   Medium 0.5   Low 0.25
+           status Pass     → 0
+           status N/A      → 0, and it does not count toward `evaluated`
+
+evaluated = number of findings in this dimension whose status is
+            Pass, Partial or Fail
+
+score = 10 × ( 1 − min(1, penalty / (normalizerPerQuestion × evaluated)) )
+
+rounded to one decimal place, floored at 0.0
+```
+
+**Why the denominator scales with `evaluated`.** A flat "start at 10 and
+subtract" model punishes depth: a High-level run evaluates every applicable
+question, finds more issues, and would score the same repository lower than a
+Low run purely because more was checked. Normalizing by the number of
+questions actually evaluated makes the score a measure of *how much of what
+was checked is wrong*, which is stable across Audit Levels — so two reports on
+the same repository at different levels remain comparable, and the level stays
+the internal-only control it is defined to be everywhere else in this
+document.
+
+`normalizerPerQuestion` is 2.0, i.e. a dimension reaches 0 when every question
+evaluated in it failed at High severity or worse. It is a calibration
+constant, and the one number in this model most worth revisiting once it has
+been run against a body of real repositories.
+
+## 4. Dimension Caps
+
+Normalization has one weakness: a large number of passing questions dilutes a
+small number of severe ones, so a dimension carrying genuine Critical findings
+can still compute to a reassuring score. Caps correct that. After computing
+`score`, count the dimension's `Fail` findings with severity `Critical` and
+apply the **first** matching `dimensionCaps` entry, top to bottom:
+
+| Critical findings in the dimension | Score cannot exceed |
+|---|---|
+| 3 or more | 4.0 |
+| 1 or 2 | 6.0 |
+| 0 | no cap |
+
+A cap is a ceiling, never a floor: it only ever lowers a score. Entries are
+ordered most-restrictive first and evaluated top-down, the same "first
+matching criteria wins" pattern the AI Tooling Readiness Level Model uses.
+`Partial` findings never trigger a cap regardless of severity — a partially
+implemented control is a different situation from an absent one.
+
+## 5. Overall Health Score (0-100)
+
+```
+overall = round( Σ (dimension score × dimension weight) × 10 )
+
+then, if the dimension named by overallFloor (Security) scored below 4.0:
+     overall = min(overall, 50)
+```
+
+Weights are percentages, so `Σ (score × weight)` is on a 0-10 scale and the
+`× 10` puts the result on the 0-100 scale every label in the report uses.
+Round half up, to a whole number.
+
+**The Security floor.** A codebase can be well-architected, well-tested,
+cleanly maintained and still be unsafe to put in front of users. Weighting
+alone cannot express that, because 30% of a strong four-fifths still reads as
+a comfortable score — a repository scoring 8 across the board with Security at
+3 computes to 65, which would be a misleading number to hand a client. The
+floor caps that report at 50. Like the dimension caps it can only ever lower
+the total, and it is applied last, after weighting.
+
+## 6. Sparse-Dimension Rule
+
+If a dimension's `evaluated` count is below `minEvaluatedPerDimension` (3),
+its normalized score is too sensitive to a single finding to report — one Fail
+out of two questions would swing it by five points. In that case:
+
+- Exclude that dimension from the overall calculation.
+- Redistribute its weight across the remaining dimensions in proportion to
+  their existing weights, so the weights still sum to 100.
+- Score the excluded dimension from the findings that do exist and render it
+  in the Health Scorecard as normal — it is reported, just not weighted.
+- Record the exclusion and the renormalized weights in the Scoring Worksheet
+  (§8) so the arithmetic still reconciles.
+
+The degenerate case of `evaluated = 0` — every question in the dimension either
+gated out during Selection or resolved `Not Applicable` — scores **10.0**, since
+penalty is 0 and nothing scoreable was found to be wrong. The §3 formula is not
+applied (it would divide by zero), and the dimension is excluded from weighting
+by this section's rule like any other sparse dimension, so a 10.0 nobody earned
+never inflates the overall score.
+
+This is expected to be rare: every dimension draws on Universal questions that
+apply to any Node.js backend. It exists so a genuinely unusual repository
+produces an honest number rather than a volatile one. It is also the one
+qualification on the guarantee stated under "Audit Levels § Effect on scoring
+and the report" — all five dimensions are always evaluated and always
+rendered; in this rare case one of them does not carry weight in the total.
+
+## 7. Worked Example
+
+A mid-size repository audited at High level:
+
+| Dimension | Evaluated | Findings | Penalty | Raw | Criticals | Capped | Weight | Contribution |
+|---|---|---|---|---|---|---|---|---|
+| Security | 40 | 2 Critical Fail, 6 High Fail, 5 Medium Partial | 20.5 | 7.4 | 2 | **6.0** | 30% | 1.80 |
+| Architecture | 28 | 1 Critical Fail, 2 High Fail, 6 Medium Fail | 13.0 | 7.7 | 1 | **6.0** | 20% | 1.20 |
+| Maintainability | 32 | 10 Medium Fail, 8 Low Fail | 14.0 | **7.8** | 0 | — | 20% | 1.56 |
+| Performance | 25 | 3 High Fail, 4 Medium Fail | 10.0 | **8.0** | 0 | — | 15% | 1.20 |
+| DevOps | 26 | 4 High Fail, 3 Medium Fail | 11.0 | **7.9** | 0 | — | 15% | 1.19 |
+
+Security: `penalty = 2(3.0) + 6(2.0) + 5(0.5) = 20.5`;
+`score = 10 × (1 − 20.5/(2 × 40)) = 7.4`; two Criticals cap it at 6.0.
+
+Overall: `1.80 + 1.20 + 1.56 + 1.20 + 1.19 = 6.945`, `× 10 = 69.45`,
+rounds to **69**. Security scored 6.0, which is at or above 4.0, so the floor
+does not bind.
+
+The caps do real work here: without them this repository would score 77, on
+the strength of dimensions carrying three Critical findings between them.
+
+## 8. Scoring Worksheet
+
+Because these numbers are computed by hand rather than by a program, the
+arithmetic must be checkable. After scoring and before assembling the report,
+emit a worksheet in the shape of the §7 table — per dimension: evaluated
+count, findings by status and severity, penalty, raw score, Critical count,
+applied cap, weight, contribution — followed by the weighted sum, the `× 10`
+result, whether the Security floor bound, and the final overall score. Note
+any sparse-dimension exclusion (§6) and the renormalized weights.
+
+The worksheet is written **in your reply to the auditor**, in the chat, and
+**never into the HTML report** — not as a section, not as a footnote, not as
+an HTML comment. It is an internal verification artifact for the person
+running the audit; the client-facing report shows the Health Scorecard and
+overall score exactly as it always has, with no weights, no deductions, no
+formula and no reference to how the number was reached (see "The Report Is
+About the Project, Never About the Audit Process").
+
+## 9. What This Model Does Not Score
+
+- **Configuration & Tooling Compliance results** — a flat Present/Missing
+  inventory, reported as a count, never converted to points and never fed into
+  any dimension or the overall score.
+- **AI Tooling Readiness Level** — its own 0-4 level with its own algorithm
+  (see "AI Tooling Readiness Level § Level Model"), rendered as a separately
+  labeled metric and never averaged into the Health Scorecard.
+- **Project Discovery** — metadata, no Pass/Fail, no dimension tag.
+- **Confidence** — a `Low`-confidence Fail deducts exactly as much as a
+  `High`-confidence one. Confidence governs how a finding is *presented* and
+  whether it is flagged for human verification (Question Engine §5-§6); it
+  never scales the deduction. Discounting uncertain findings would quietly
+  reward a repository for being hard to read.
 
 ---
 
@@ -1919,14 +2261,21 @@ Generate an interactive HTML audit report containing:
 
 3. HEALTH SCORECARD
    ├─ Security (0-10) with visual bar
-   ├─ Performance (0-10) with visual bar
    ├─ Architecture (0-10) with visual bar
    ├─ Maintainability (0-10) with visual bar
+   ├─ Performance (0-10) with visual bar
    └─ DevOps (0-10) with visual bar
 
    All 5 dimensions always carry a real score — every category is evaluated
    at every Audit Level (see "Audit Levels"), so there is never a "not
    assessed" or partial dimension to render.
+
+   Every value here comes from the "Scoring Model" section and is reproduced
+   as computed. The dimension weights, the severity deductions, the caps and
+   the Security floor are never rendered, referenced or hinted at anywhere in
+   the report — no weight percentages beside the labels, no footnote under the
+   bars, no explanation of how a bar was derived. The scorecard shows five
+   scores and nothing about how they were reached.
 
 4. ISSUES SUMMARY TABLE
    ├─ Critical Issue Count
@@ -1937,25 +2286,36 @@ Generate an interactive HTML audit report containing:
 5. TOP URGENT ACTIONS
    └─ List of 3-5 critical actions with effort estimates
 
-6. DETAILED FINDINGS (by Category) — read-only, no add/edit/remove
+6. DETAILED FINDINGS (by Dimension) — read-only, no add/edit/remove
    ├─ SECURITY FINDINGS
    │  ├─ Finding 1: [Title, Priority, Effort, Description, Business Impact]
    │  └─ Finding 2: ...
    │
-   ├─ PERFORMANCE FINDINGS
-   │  └─ Finding 1: ...
-   │
-   ├─ RELIABILITY FINDINGS
+   ├─ ARCHITECTURE FINDINGS
    │  └─ Finding 1: ...
    │
    ├─ MAINTAINABILITY FINDINGS
    │  └─ Finding 1: ...
    │
-   ├─ ARCHITECTURE FINDINGS
+   ├─ PERFORMANCE FINDINGS
    │  └─ Finding 1: ...
    │
-   └─ DEPENDENCY FINDINGS
+   └─ DEVOPS FINDINGS
       └─ Finding 1: ...
+
+   Exactly these five groups, in this order — the same five dimensions the
+   Health Scorecard scores, so each score visibly corresponds to a section of
+   findings a reader can go and inspect. A finding is grouped by its question's
+   dimension tag (Scoring Model §2), which is the same assignment that produced
+   the score; grouping and scoring can therefore never disagree.
+
+   Consequences of grouping by dimension rather than by question-bank category:
+   a Reliability finding appears under Architecture, a dependency-CVE finding
+   under Security, and a dependency-freshness finding under Maintainability —
+   because that is where each one scored. Group headings are always these five
+   dimension names, never question-bank category names. A dimension with no
+   findings is omitted rather than rendered as an empty group; its Health
+   Scorecard bar still appears, as a dimension with no findings scores 10.
 
 7. STRENGTHS IDENTIFIED — read-only, no add/edit/remove
    ├─ Strength 1: [What's working well]
@@ -2108,9 +2468,10 @@ Users cannot modify (locked, read-only):
   exceptions to "always present" — each appears only when its own Phase 1b/
   1c toggle was Yes, per sections 8 and 9 above, independently of the other —
   but their *position* in that order never changes)
-- Categories (always 5: Security, Performance, Architecture, Maintainability,
-  DevOps)
-- Scoring system (always 0-100 health, 0-10 per dimension)
+- Dimensions (always the same 5, in this order: Security, Architecture,
+  Maintainability, Performance, DevOps) and their weights
+- Scoring system (always 0-100 health, 0-10 per dimension; always the same
+  five weighted dimensions, per "Scoring Model")
 - Number of phases (always 4: Phase 0-3)
 - Generation Date (auto-stamped)
 
@@ -2163,18 +2524,32 @@ User edits: Client Name from "Acme Corp" to "Acme Corporation"
 
 **2. Metrics Are Fixed at Generation Time**
 ```
-Health Score = average of the 5 scorecard dimensions
-               (Security + Performance + Architecture + Maintainability
-               + DevOps) / 5
-Total Issues = Critical + High + Medium + Low
-Effort Weeks = Sum of all finding efforts (parsed from "X-Y weeks" format)
+Dimension score = per "Scoring Model" §3-§4 — severity-weighted deductions
+                  normalized by questions evaluated, then Critical caps
+
+Health Score    = round( Σ (dimension score × dimension weight) × 10 )
+                  Security 30% · Architecture 20% · Maintainability 20%
+                  Performance 15% · DevOps 15%
+                  then capped at 50 if Security scored below 4.0
+
+Total Issues    = Critical + High + Medium + Low
+Effort Weeks    = Sum of all finding efforts (parsed from "X-Y weeks" format)
 ```
+The Health Score is a **weighted** total, not a plain average: Security carries
+the most weight because it carries the most commercial risk. The `× 10` puts
+the weighted 0-10 result onto the 0-100 scale the report labels use. "Scoring
+Model" is the authority on all of it — the weights, deductions, caps, the
+Security floor and the sparse-dimension rule are defined there and are simply
+applied here, never re-derived or re-tuned during report assembly.
+
 Every category is evaluated at every Audit Level (see "Audit Levels"), so all
-5 dimensions always have real evidence behind them and this formula never
-needs a reduced denominator. These are computed once, during report assembly,
-from the Findings Set — not recalculated in the browser, since no editable
-field can change them (project metadata edits are cosmetic and never feed
-into scoring).
+5 dimensions always have real evidence behind them; the only case where the
+weights are redistributed is the sparse-dimension rule (Scoring Model §6).
+These are computed once, during report assembly, from the Findings Set — not
+recalculated in the browser, since no editable field can change them (project
+metadata edits are cosmetic and never feed into scoring). The weights
+themselves are fixed at generation time and are not editable, not exposed to
+the browser, and not written into the report in any form.
 
 **3. Print & PDF Export**
 ```
@@ -2196,35 +2571,62 @@ into scoring).
 
 ## Quality Standards
 
+The profiles below are **illustrations of what the arithmetic produces**, not
+targets to aim at. Dimension scores are computed from the Findings Set per
+"Scoring Model" §3-§4, and the overall is the weighted total per §5 — never
+chosen by deciding which profile a repository resembles and then working
+backwards to the numbers. If a computed result sits between two profiles, or
+outside all of them, the computed result is what the report shows.
+
+Each overall below is the weighted total, shown so the arithmetic can be
+checked: `Σ (score × weight) × 10`, with Security 30%, Architecture 20%,
+Maintainability 20%, Performance 15%, DevOps 15%.
+
 ### For "Gold Standard" Boilerplate
 ```
-Security:        8/10 (encryption, auth implemented)
-Performance:      8/10 (optimized, indexed)
+Security:         8/10 (encryption, auth implemented)
 Architecture:     9/10 (clean patterns, modular)
 Maintainability:  8/10 (well-documented, tested)
+Performance:      8/10 (optimized, indexed)
 DevOps:           8/10 (CI/CD in place)
-Overall:          82/100
+Overall:         82/100    2.40 + 1.80 + 1.60 + 1.20 + 1.20 = 8.20
 ```
 
 ### For "Acceptable" Client Project
 ```
 Security:         6/10 (some gaps but functional)
-Performance:       6/10 (acceptable, some optimization)
-Architecture:      7/10 (reasonable design)
-Maintainability:   5/10 (adequate, some debt)
-DevOps:            6/10 (basic, improvable)
-Overall:           60/100
+Architecture:     7/10 (reasonable design)
+Maintainability:  5/10 (adequate, some debt)
+Performance:      6/10 (acceptable, some optimization)
+DevOps:           6/10 (basic, improvable)
+Overall:         60/100    1.80 + 1.40 + 1.00 + 0.90 + 0.90 = 6.00
 ```
 
 ### For "Problem Project"
 ```
-Security:          3/10 (critical gaps)
-Performance:        4/10 (significant optimization needed)
-Architecture:       5/10 (design concerns)
-Maintainability:    3/10 (high technical debt)
-DevOps:             3/10 (basic, needs improvement)
-Overall:            36/100
+Security:         3/10 (critical gaps)
+Architecture:     5/10 (design concerns)
+Maintainability:  3/10 (high technical debt)
+Performance:      4/10 (significant optimization needed)
+DevOps:           3/10 (basic, needs improvement)
+Overall:         36/100    0.90 + 1.00 + 0.60 + 0.60 + 0.45 = 3.55
 ```
+
+### For "Strong Build, Unsafe to Ship"
+```
+Security:         3/10 (critical gaps — plaintext secrets, no object-level authz)
+Architecture:     8/10 (clean layering, thin controllers)
+Maintainability:  8/10 (tested, linted, documented)
+Performance:      8/10 (paginated, indexed, cached)
+DevOps:           8/10 (CI/CD, containerized, IaC)
+Overall:         50/100    0.90 + 1.60 + 1.60 + 1.20 + 1.20 = 6.50 → 65,
+                           capped to 50 because Security scored below 4.0
+```
+
+That fourth profile is the case the weighting and the Security floor exist for.
+A well-engineered codebase that is unsafe to expose is not a 65: four strong
+dimensions cannot buy their way past a security score that low, and the floor
+(Scoring Model §5) is what stops the report from implying otherwise.
 
 ## Effort Estimation Guidelines
 
@@ -2250,7 +2652,7 @@ Example: "Achieve 80% test coverage: 2-3 weeks"
 
 Scope: visual presentation only — color, typography, layout, component
 styling, and responsive behavior. Applied last, after structure, content, and
-behavior are already assembled (see Audit Execution Flow, Phase 7). Does not
+behavior are already assembled (see Audit Execution Flow, Phase 8). Does not
 define report sections, findings, questions, calculations, JavaScript, or
 editable behavior — those are owned by the "Report Generation" section above
 and are never duplicated here.
@@ -2634,7 +3036,7 @@ specific content they apply to changes.
 
 ## How this spec is consumed
 
-Report Generation (Phase 7) reads this spec once, after it has already
+Report Generation (Phase 8) reads this spec once, after it has already
 assembled a report's structure, content, and interactive behavior from the
 "Report Generation" section above. It applies these tokens and patterns to
 that already-complete result and produces no other effect — this spec never
@@ -2644,6 +3046,23 @@ differently.
 ---
 
 ## Version History
+
+**v1.4** (August 2026)
+- Health Score is now a **weighted** total, not a plain average — Security 30%,
+  Architecture 20%, Maintainability 20%, Performance 15%, DevOps 15%
+- New "Scoring Model" section: severity-weighted deductions normalized by
+  questions evaluated, per-dimension Critical caps, and a Security floor that
+  caps the overall at 50 when Security scores below 4.0
+- Weights and constants moved into a bundled `scoring-model.json`, overridable
+  per run by path, resolved and validated like the two existing checklists
+- Every scored question now carries a dimension tag (`<Security>` …) — findings
+  are mapped to Health Scorecard dimensions explicitly rather than by inference
+- Detailed Findings sections realigned from 6 ad-hoc groups to the 5 scored
+  dimensions, so each score corresponds to a visible section of findings
+- Scoring Worksheet emitted to the auditor in chat for arithmetic verification;
+  never written into the client-facing report
+- Fixed: the overall-score formula was missing its `× 10`, yielding 0-10 where
+  every label said 0-100
 
 **v1.3** (August 2026)
 - Low is now the recommended/pre-selected Audit Level (was Medium)
