@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "description": "Default frontend Health Score model — per-dimension weights, severity deductions, and score gates for the six Health Scorecard dimensions. Security carries the highest weight; Performance and Accessibility follow because users experience them directly.",
+  "dimensions": [
+    {
+      "id": "security",
+      "label": "Security",
+      "weight": 25
+    },
+    {
+      "id": "performance",
+      "label": "Performance",
+      "weight": 20
+    },
+    {
+      "id": "accessibility",
+      "label": "Accessibility",
+      "weight": 15
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "weight": 15
+    },
+    {
+      "id": "maintainability",
+      "label": "Maintainability",
+      "weight": 15
+    },
+    {
+      "id": "devops",
+      "label": "DevOps",
+      "weight": 10
+    }
+  ],
+  "deductions": {
+    "fail": {
+      "critical": 3.0,
+      "high": 2.0,
+      "medium": 1.0,
+      "low": 0.5
+    },
+    "partialMultiplier": 0.5,
+    "normalizerPerQuestion": 2.0
+  },
+  "dimensionCaps": [
+    {
+      "minCriticalFindings": 3,
+      "maxScore": 4.0
+    },
+    {
+      "minCriticalFindings": 1,
+      "maxScore": 6.0
+    }
+  ],
+  "overallFloor": {
+    "dimension": "security",
+    "belowScore": 4.0,
+    "capOverallAt": 50
+  },
+  "minEvaluatedPerDimension": 3
+}

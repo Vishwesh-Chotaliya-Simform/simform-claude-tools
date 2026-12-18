@@ -23,6 +23,27 @@
         "backend",
         "report"
       ]
+    },
+    {
+      "name": "frontend-code-audit",
+      "source": "./plugins/frontend-code-audit",
+      "description": "Audits an Angular, React or Next.js codebase and generates a client-ready, interactive, PDF-exportable HTML audit report.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Khushbu Choksi",
+        "email": "khushbu.c@simformsolutions.com"
+      },
+      "keywords": [
+        "audit",
+        "code-review",
+        "due-diligence",
+        "angular",
+        "react",
+        "nextjs",
+        "frontend",
+        "accessibility",
+        "report"
+      ]
     }
   ]
 }
