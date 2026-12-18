@@ -1,0 +1,526 @@
+{
+  "version": 1,
+  "description": "Default frontend department baseline — standard tooling and process practices every Angular, React and Next.js project is expected to have in place.",
+  "items": [
+    {
+      "id": "error-monitoring",
+      "label": "Error Monitoring (Sentry)",
+      "description": "Production frontend errors are reported to a central service.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "@sentry/*",
+              "@datadog/browser-rum",
+              "@datadog/browser-logs",
+              "@newrelic/browser-agent",
+              "@microsoft/applicationinsights-web",
+              "logrocket",
+              "rollbar",
+              "@bugsnag/*"
+            ]
+          },
+          {
+            "type": "discovery-signal",
+            "path": "infrastructure.monitoring[].tool"
+          }
+        ]
+      },
+      "remediation": "Integrate Sentry (@sentry/react, @sentry/nextjs or @sentry/angular) or an equivalent, with release tagging and privately uploaded source maps."
+    },
+    {
+      "id": "static-analysis",
+      "label": "Static Analysis (SonarQube)",
+      "description": "Automated analysis for code smells and duplication, beyond the linter.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "file-exists",
+            "patterns": [
+              "sonar-project.properties"
+            ]
+          },
+          {
+            "type": "ci-workflow-contains",
+            "patterns": [
+              "sonar",
+              "SonarQube",
+              "sonarcloud"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add a sonar-project.properties file and a SonarQube/SonarCloud scan step to CI."
+    },
+    {
+      "id": "linter",
+      "label": "Linter with Framework Rules (ESLint)",
+      "description": "A shared linter configuration that includes rules for the framework in use.",
+      "detect": {
+        "type": "all",
+        "checks": [
+          {
+            "type": "any",
+            "checks": [
+              {
+                "type": "file-exists",
+                "patterns": [
+                  "eslint.config.*",
+                  ".eslintrc",
+                  ".eslintrc.*",
+                  "biome.json",
+                  "biome.jsonc"
+                ]
+              },
+              {
+                "type": "package-json-field",
+                "path": "eslintConfig"
+              }
+            ]
+          },
+          {
+            "type": "dependency",
+            "patterns": [
+              "eslint-plugin-react-hooks",
+              "eslint-config-next",
+              "eslint-config-react-app",
+              "angular-eslint",
+              "@angular-eslint/*",
+              "@biomejs/biome",
+              "@nx/eslint-plugin"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add an ESLint configuration with the framework's rule set (eslint-plugin-react-hooks, eslint-config-next or angular-eslint) and run it in CI."
+    },
+    {
+      "id": "accessibility-checks",
+      "label": "Automated Accessibility Checks",
+      "description": "Accessibility problems are caught by linting or tests.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "eslint-plugin-jsx-a11y",
+              "@angular-eslint/eslint-plugin-template",
+              "angular-eslint",
+              "jest-axe",
+              "vitest-axe",
+              "@axe-core/*",
+              "cypress-axe",
+              "@storybook/addon-a11y",
+              "pa11y",
+              "pa11y-ci"
+            ]
+          },
+          {
+            "type": "ci-workflow-contains",
+            "patterns": [
+              "axe",
+              "pa11y"
+            ]
+          }
+        ]
+      },
+      "remediation": "Enable accessibility lint rules (eslint-plugin-jsx-a11y, or angular-eslint's template accessibility rules) and add axe checks to component or E2E tests."
+    },
+    {
+      "id": "formatter",
+      "label": "Code Formatter (Prettier)",
+      "description": "A shared formatting configuration keeps style consistent.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "file-exists",
+            "patterns": [
+              ".prettierrc",
+              ".prettierrc.*",
+              "prettier.config.*",
+              "biome.json",
+              "biome.jsonc"
+            ]
+          },
+          {
+            "type": "package-json-field",
+            "path": "prettier"
+          },
+          {
+            "type": "dependency",
+            "patterns": [
+              "prettier"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add a Prettier configuration and enforce it with a pre-commit hook or CI step."
+    },
+    {
+      "id": "typescript-strict",
+      "label": "TypeScript Strict Mode",
+      "description": "Strict type checking catches null and type errors before runtime.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "json-field",
+            "file": "tsconfig.json",
+            "path": "compilerOptions.strict",
+            "equals": true
+          },
+          {
+            "type": "json-field",
+            "file": "tsconfig.app.json",
+            "path": "compilerOptions.strict",
+            "equals": true
+          },
+          {
+            "type": "json-field",
+            "file": "tsconfig.base.json",
+            "path": "compilerOptions.strict",
+            "equals": true
+          }
+        ]
+      },
+      "remediation": "Enable strict in tsconfig.json, in stages if the codebase is large."
+    },
+    {
+      "id": "unit-tests",
+      "label": "Unit / Component Tests",
+      "description": "A test framework, a working test script and at least one test file.",
+      "detect": {
+        "type": "all",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "vitest",
+              "jest",
+              "karma",
+              "jasmine-core",
+              "@testing-library/*"
+            ]
+          },
+          {
+            "type": "package-script",
+            "scriptName": "test",
+            "excludePlaceholder": true
+          },
+          {
+            "type": "file-exists",
+            "patterns": [
+              "**/*.spec.ts",
+              "**/*.spec.tsx",
+              "**/*.test.ts",
+              "**/*.test.tsx",
+              "**/*.spec.js",
+              "**/*.spec.jsx",
+              "**/*.test.js",
+              "**/*.test.jsx",
+              "**/__tests__/**/*"
+            ]
+          }
+        ]
+      },
+      "remediation": "Set up Vitest or Jest with Testing Library (or Angular's test runner) and cover core logic and critical components."
+    },
+    {
+      "id": "e2e-tests",
+      "label": "End-to-End Tests",
+      "description": "Critical user journeys are tested in a real browser.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "@playwright/test",
+              "cypress",
+              "webdriverio",
+              "@wdio/cli",
+              "testcafe"
+            ]
+          },
+          {
+            "type": "file-exists",
+            "patterns": [
+              "playwright.config.*",
+              "cypress.config.*"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add Playwright or Cypress tests for the main user journeys, such as sign-in and the primary transaction."
+    },
+    {
+      "id": "test-coverage",
+      "label": "Test Coverage Reporting",
+      "description": "Coverage is measured rather than assumed.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "package-json-field",
+            "path": "jest.coverageThreshold"
+          },
+          {
+            "type": "file-contains",
+            "files": [
+              "vite.config.*",
+              "vitest.config.*",
+              "jest.config.*",
+              "karma.conf.*"
+            ],
+            "patterns": [
+              "thresholds",
+              "coverageThreshold",
+              "coverageReporter"
+            ]
+          },
+          {
+            "type": "ci-workflow-contains",
+            "patterns": [
+              "--coverage",
+              "codecov",
+              "code-coverage",
+              "coveralls"
+            ]
+          }
+        ]
+      },
+      "remediation": "Configure a coverage threshold in the test runner and report coverage in CI."
+    },
+    {
+      "id": "pre-commit-hooks",
+      "label": "Pre-commit Hooks",
+      "description": "Linting or formatting runs before code is committed.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "file-exists",
+            "patterns": [
+              ".husky/*",
+              "lefthook.yml",
+              "lefthook.yaml",
+              ".pre-commit-config.yaml"
+            ]
+          },
+          {
+            "type": "package-json-field",
+            "path": "husky"
+          },
+          {
+            "type": "package-json-field",
+            "path": "lint-staged"
+          },
+          {
+            "type": "package-json-field",
+            "path": "simple-git-hooks"
+          },
+          {
+            "type": "dependency",
+            "patterns": [
+              "lint-staged",
+              "simple-git-hooks"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add Husky with lint-staged (or Lefthook) to lint and format changed files."
+    },
+    {
+      "id": "bundle-budget",
+      "label": "Bundle Budget or Analysis",
+      "description": "Bundle size is limited or analyzed so growth is noticed.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "json-field",
+            "file": "angular.json",
+            "path": "projects.*.architect.build.configurations.production.budgets"
+          },
+          {
+            "type": "json-field",
+            "file": "angular.json",
+            "path": "projects.*.targets.build.configurations.production.budgets"
+          },
+          {
+            "type": "json-field",
+            "file": "project.json",
+            "path": "targets.build.configurations.production.budgets"
+          },
+          {
+            "type": "dependency",
+            "patterns": [
+              "size-limit",
+              "@size-limit/*",
+              "bundlesize",
+              "bundlewatch",
+              "@next/bundle-analyzer",
+              "webpack-bundle-analyzer",
+              "rollup-plugin-visualizer",
+              "source-map-explorer",
+              "vite-bundle-visualizer"
+            ]
+          }
+        ]
+      },
+      "remediation": "Set bundle budgets (angular.json budgets or size-limit in CI) and review the bundle with an analyzer."
+    },
+    {
+      "id": "web-performance-tracking",
+      "label": "Web Performance Tracking",
+      "description": "Lighthouse CI or real-user Core Web Vitals are collected.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "@lhci/cli",
+              "web-vitals",
+              "@vercel/speed-insights",
+              "@datadog/browser-rum"
+            ]
+          },
+          {
+            "type": "file-exists",
+            "patterns": [
+              "lighthouserc.*",
+              ".lighthouserc.*"
+            ]
+          },
+          {
+            "type": "ci-workflow-contains",
+            "patterns": [
+              "lighthouse",
+              "lhci"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add Lighthouse CI to the pipeline, or report Core Web Vitals from production with web-vitals."
+    },
+    {
+      "id": "component-docs",
+      "label": "Component Documentation (Storybook)",
+      "description": "Shared components are documented in isolation.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "file-exists",
+            "patterns": [
+              ".storybook/*"
+            ]
+          },
+          {
+            "type": "dependency",
+            "patterns": [
+              "storybook",
+              "@storybook/*",
+              "@ladle/react",
+              "histoire"
+            ]
+          }
+        ]
+      },
+      "remediation": "Add Storybook for the shared UI components."
+    },
+    {
+      "id": "env-validation",
+      "label": "Environment Variable Validation",
+      "description": "Missing or invalid configuration fails early.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "dependency",
+            "patterns": [
+              "@t3-oss/env-nextjs",
+              "@t3-oss/env-core",
+              "envalid",
+              "@julr/vite-plugin-validate-env",
+              "znv"
+            ]
+          },
+          {
+            "type": "file-exists",
+            "patterns": [
+              "env.ts",
+              "env.mjs",
+              "env.js",
+              "src/env.ts",
+              "src/env.mjs",
+              "src/env.js",
+              "src/config/env.ts",
+              "src/lib/env.ts"
+            ]
+          }
+        ]
+      },
+      "remediation": "Validate required environment variables at build or startup with a schema (for example Zod or @t3-oss/env)."
+    },
+    {
+      "id": "cicd-pipeline",
+      "label": "CI/CD Pipeline",
+      "description": "An automated pipeline builds and checks every change.",
+      "detect": {
+        "type": "any",
+        "checks": [
+          {
+            "type": "file-exists",
+            "patterns": [
+              ".github/workflows/*.yml",
+              ".github/workflows/*.yaml",
+              "azure-pipelines.yml",
+              ".gitlab-ci.yml",
+              "bitbucket-pipelines.yml",
+              "Jenkinsfile",
+              ".circleci/config.yml"
+            ]
+          },
+          {
+            "type": "discovery-signal",
+            "path": "infrastructure.cicd[].detected"
+          }
+        ]
+      },
+      "remediation": "Add a CI workflow that runs lint, type-check, tests and build on every pull request."
+    },
+    {
+      "id": "project-documentation",
+      "label": "Project Documentation (README)",
+      "description": "A README with setup and run instructions.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [
+          "README.md"
+        ]
+      },
+      "remediation": "Add a README with setup steps, scripts, required environment variables and an architecture overview."
+    },
+    {
+      "id": "ai-agent-instructions",
+      "label": "AI Agent Instruction File",
+      "description": "AI coding tools have accurate project context.",
+      "detect": {
+        "type": "file-exists",
+        "patterns": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          ".cursorrules"
+        ]
+      },
+      "remediation": "Add a CLAUDE.md or AGENTS.md documenting structure, conventions and entry points."
+    }
+  ]
+}
