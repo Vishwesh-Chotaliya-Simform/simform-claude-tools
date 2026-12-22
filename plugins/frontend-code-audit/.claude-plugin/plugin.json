@@ -1,0 +1,23 @@
+{
+  "name": "frontend-code-audit",
+  "displayName": "Frontend Code Audit Generator",
+  "version": "1.0.0",
+  "description": "Audits an Angular, React or Next.js codebase and generates a client-ready, interactive, PDF-exportable HTML audit report.",
+  "author": {
+    "name": "Khushbu Choksi",
+    "email": "khushbu.c@simformsolutions.com"
+  },
+  "repository": "https://github.com/vishwesh-chotaliya-simform/simform-claude-tools",
+  "license": "UNLICENSED",
+  "keywords": [
+    "audit",
+    "code-review",
+    "due-diligence",
+    "angular",
+    "react",
+    "nextjs",
+    "frontend",
+    "accessibility",
+    "report"
+  ]
+}

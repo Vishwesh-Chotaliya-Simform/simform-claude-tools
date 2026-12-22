@@ -8,20 +8,23 @@ teams.
 | Plugin | What it does |
 |---|---|
 | [`backend-code-audit`](plugins/backend-code-audit) | Audits a Node.js backend repo (Express / NestJS / Fastify) and generates a client-ready, interactive, PDF-exportable HTML audit report. |
+| [`frontend-code-audit`](plugins/frontend-code-audit) | Audits an Angular, React or Next.js codebase and generates the same style of report, with an added Accessibility score. |
 
 ## Install
 
-Run these two commands inside Claude Code (any project — the plugin works
-repo-independently once installed):
+Run these inside Claude Code (any project — the plugins work repo-independently
+once installed). Install either plugin or both:
 
 ```
 /plugin marketplace add vishwesh-chotaliya-simform/simform-claude-tools
 /plugin install backend-code-audit@simform-tools
+/plugin install frontend-code-audit@simform-tools
 ```
 
 Then restart Claude Code, or run `/plugin` to confirm it's enabled.
 
-Open any backend repo and run `/audit` to generate a report.
+Open a backend repo and run `/audit`, or a frontend repo and run
+`/frontend-audit`, to generate a report.
 
 ### Getting updates
 
@@ -40,7 +43,8 @@ Open any backend repo and run `/audit` to generate a report.
     }
   },
   "enabledPlugins": {
-    "backend-code-audit@simform-tools": true
+    "backend-code-audit@simform-tools": true,
+    "frontend-code-audit@simform-tools": true
   }
 }
 ```
@@ -60,12 +64,14 @@ enable it on their behalf.
 ```
 /plugin marketplace update simform-tools
 /plugin update backend-code-audit
+/plugin update frontend-code-audit
 ```
 
 ### Set your whole team up in a specific project
 
 Commit this to the repo's `.claude/settings.json` and teammates get the
-marketplace, the plugin, and auto-update together:
+marketplace, the plugins, and auto-update together (keep only the ones the
+project needs):
 
 ```json
 {
@@ -79,7 +85,8 @@ marketplace, the plugin, and auto-update together:
     }
   },
   "enabledPlugins": {
-    "backend-code-audit@simform-tools": true
+    "backend-code-audit@simform-tools": true,
+    "frontend-code-audit@simform-tools": true
   }
 }
 ```
@@ -90,7 +97,7 @@ them prompted about the marketplace but left to choose the plugin.
 
 ## Manual install (no plugin system)
 
-Copy the plugin directory to `~/.claude/`, preserving the folder layout so the
+Copy the plugin directories to `~/.claude/`, preserving the folder layout so the
 agent can still find its bundled checklists:
 
 ```bash
@@ -99,16 +106,22 @@ mkdir -p ~/.claude/agents ~/.claude/commands ~/.claude/checklists
 cp simform-claude-tools/plugins/backend-code-audit/agents/*.md ~/.claude/agents/
 cp simform-claude-tools/plugins/backend-code-audit/commands/*.md ~/.claude/commands/
 cp simform-claude-tools/plugins/backend-code-audit/checklists/*.json ~/.claude/checklists/
+
+cp simform-claude-tools/plugins/frontend-code-audit/agents/*.md ~/.claude/agents/
+cp simform-claude-tools/plugins/frontend-code-audit/commands/*.md ~/.claude/commands/
+cp -R simform-claude-tools/plugins/frontend-code-audit ~/.claude/frontend-code-audit
 ```
 
-The agent resolves its bundled checklists from `${CLAUDE_PLUGIN_ROOT}` first
-and falls back to `~/.claude/checklists/` — so the paths above are the
-supported manual layout. You will not get automatic updates this way.
+The backend agent resolves its bundled checklists from `${CLAUDE_PLUGIN_ROOT}`
+first and falls back to `~/.claude/checklists/`. The frontend agent also needs
+its scripts and report template, so it falls back to the whole plugin folder
+at `~/.claude/frontend-code-audit/`. These are the supported manual layouts.
+You will not get automatic updates this way.
 
-Copy `commands/` too, not just `agents/`: the `/audit` command is what asks
-the three scoping questions, since `AskUserQuestion` is unavailable inside
-subagents. Without it the agent has no way to collect them and will stop to
-ask for them in prose instead.
+Copy `commands/` too, not just `agents/`: the `/audit` and `/frontend-audit`
+commands are what ask the scoping questions, since `AskUserQuestion` is
+unavailable inside subagents. Without them the agents have no way to collect
+the answers and will stop to ask for them in prose instead.
 
 ## Contributing
 
@@ -121,6 +134,7 @@ ask for them in prose instead.
    ```bash
    claude plugin validate . --strict
    claude plugin validate ./plugins/backend-code-audit --strict
+   claude plugin validate ./plugins/frontend-code-audit --strict
    ```
 5. Open a PR.
 

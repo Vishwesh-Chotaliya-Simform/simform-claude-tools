@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontend Audit Report</title>
+<!--
+  Frontend audit report template. Maintainers: see templates/BRANDING.md.
+  build-report.mjs replaces the data token below with the report's JSON; the
+  script at the bottom renders every section from it with textContent only.
+-->
+<style>
+:root{
+  --color-brand-fixed:#B3212E;
+  --text-on-fill:#F5F7F9;
+  --font-display:"Inter","Helvetica Neue",Arial,sans-serif;
+  --font-body:"Inter","Segoe UI",Roboto,sans-serif;
+  --font-mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --space-xs:.25rem;--space-sm:.5rem;--space-md:.75rem;--space-lg:1rem;--space-xl:1.5rem;--space-2xl:2.25rem;--space-3xl:3.25rem;--space-4xl:4.5rem;
+  --radius-sm:4px;--radius-md:10px;--radius-full:999px;
+  --shadow:0 1px 3px rgba(17,24,39,.06),0 1px 2px rgba(17,24,39,.04);
+}
+:root,[data-theme="light"]{
+  --primary:#B3212E;--secondary:#171B26;--accent:#3B6FD6;--success:#2E7D46;--warning:#B8642A;--danger:#A32F2F;--neutral:#7C8894;
+  --bg-page:#F3F4F6;--bg-surface:#FFFFFF;--bg-emphasis:#FBE7E7;--border:#E4E6EA;--border-emphasis:#C9313D;
+  --text-primary:#171B26;--text-secondary:#4B5560;--text-muted:#7C8894;
+  --primary-soft:#F3E1DF;--accent-soft:#DCE7F8;--success-soft:#E0EEE3;--warning-soft:#F3E6D6;--danger-soft:#F3E1DF;--neutral-soft:#E7E9EB;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --primary:#E2685F;--secondary:#2B3245;--accent:#7FA8F0;--success:#6FBF8B;--warning:#E0975A;--danger:#E2685F;--neutral:#8A939C;
+    --bg-page:#14171C;--bg-surface:#1B1F26;--bg-emphasis:#3A211F;--border:#2A2E36;--border-emphasis:#E2685F;
+    --text-primary:#E9EAEC;--text-secondary:#A7AEB6;--text-muted:#7A828C;
+    --primary-soft:#3A211F;--accent-soft:#1E2A3D;--success-soft:#1C3325;--warning-soft:#3A2C1B;--danger-soft:#3A211F;--neutral-soft:#232823;
+    color-scheme:dark;
+  }
+}
+[data-theme="dark"]{
+  --primary:#E2685F;--secondary:#2B3245;--accent:#7FA8F0;--success:#6FBF8B;--warning:#E0975A;--danger:#E2685F;--neutral:#8A939C;
+  --bg-page:#14171C;--bg-surface:#1B1F26;--bg-emphasis:#3A211F;--border:#2A2E36;--border-emphasis:#E2685F;
+  --text-primary:#E9EAEC;--text-secondary:#A7AEB6;--text-muted:#7A828C;
+  --primary-soft:#3A211F;--accent-soft:#1E2A3D;--success-soft:#1C3325;--warning-soft:#3A2C1B;--danger-soft:#3A211F;--neutral-soft:#232823;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{background:var(--bg-page);color:var(--text-primary);font-family:var(--font-body);font-size:1rem;line-height:1.6;overflow-x:hidden;}
+::selection{background:#FFE07A;color:#171B26;}
+::-moz-selection{background:#FFE07A;color:#171B26;}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:1.2;margin:0;font-weight:600;}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--space-xl);}
+code,.mono{font-family:var(--font-mono);font-size:.85em;}
+
+/* Header & footer band (Branding §3 reference markup) */
+header.band,footer.band{background:var(--color-brand-fixed);color:var(--text-on-fill);}
+header.band{padding:var(--space-xl) 0;}
+header.band .header-row{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-xl);flex-wrap:wrap;}
+.header-left{display:flex;flex-direction:column;gap:var(--space-md);min-width:260px;}
+.brand{display:flex;align-items:center;gap:var(--space-md);}
+.brand img{display:block;height:38px;width:auto;}
+header.band .chip-row{display:flex;gap:var(--space-sm);flex-wrap:wrap;align-content:flex-start;}
+.meta-chip{background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);border-radius:var(--radius-md);padding:7px 16px;min-width:108px;}
+.chip-label{font-size:.63rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:rgba(245,247,249,0.75);margin-bottom:3px;}
+.chip-value{font-size:.88rem;font-weight:700;color:var(--text-on-fill);outline:none;}
+h1.title{font-size:1.7rem;color:var(--text-on-fill);}
+.subtitle{color:rgba(245,247,249,0.82);font-size:.92rem;margin-top:2px;}
+footer.band{padding:var(--space-2xl) 0;text-align:center;margin-top:var(--space-4xl);}
+footer.band .brand{justify-content:center;opacity:.92;}
+footer.band .brand img{height:24px;}
+.footer-line{font-size:.85rem;color:rgba(245,247,249,0.85);margin-top:var(--space-md);}
+.disclaimer{font-size:.72rem;color:rgba(245,247,249,0.6);margin-top:var(--space-sm);max-width:640px;margin-left:auto;margin-right:auto;}
+header.band [contenteditable],footer.band [contenteditable]{border-radius:var(--radius-sm);outline:1px solid transparent;transition:background .15s,outline-color .15s;}
+header.band [contenteditable]:hover,header.band [contenteditable]:focus,
+footer.band [contenteditable]:hover,footer.band [contenteditable]:focus{background:rgba(255,255,255,0.22);outline-color:rgba(255,255,255,0.6);}
+
+/* Controls */
+.controls{display:flex;justify-content:flex-end;gap:var(--space-sm);margin:var(--space-xl) 0 0;flex-wrap:wrap;}
+.btn{font:600 .8rem var(--font-body);text-transform:uppercase;letter-spacing:.06em;padding:.55rem 1rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-surface);color:var(--text-primary);cursor:pointer;box-shadow:var(--shadow);}
+.btn:hover{border-color:var(--text-muted);}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.btn.primary{background:var(--secondary);color:var(--text-on-fill);border-color:var(--secondary);}
+
+/* Sections */
+section.block{margin-top:var(--space-3xl);}
+.eyebrow{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--primary);margin-bottom:var(--space-xs);}
+section.block > h2{font-size:1.55rem;}
+.rule{height:2px;background:var(--primary);border:0;margin:var(--space-md) 0 var(--space-xl);width:64px;}
+.card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow);padding:var(--space-xl);}
+.stack > * + *{margin-top:var(--space-2xl);}
+.stack-tight > * + *{margin-top:var(--space-lg);}
+.muted{color:var(--text-muted);}
+.secondary{color:var(--text-secondary);}
+p{margin:0;}
+
+/* Badges */
+.badge{display:inline-block;border-radius:var(--radius-full);padding:.15rem .6rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;vertical-align:middle;}
+.b-danger{background:var(--danger-soft);color:var(--danger);}
+.b-warning{background:var(--warning-soft);color:var(--warning);}
+.b-accent{background:var(--accent-soft);color:var(--accent);}
+.b-success{background:var(--success-soft);color:var(--success);}
+.b-neutral{background:var(--neutral-soft);color:var(--text-secondary);}
+
+/* Executive summary */
+.exec{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:var(--space-2xl);align-items:stretch;}
+.hero{background:var(--bg-emphasis);border:1px solid var(--border-emphasis);border-radius:var(--radius-md);padding:var(--space-xl);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;}
+.hero .label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-secondary);}
+.hero .value{font-family:var(--font-display);font-size:4.2rem;font-weight:600;line-height:1;margin:var(--space-sm) 0;}
+.hero .value small{font-size:1.2rem;color:var(--text-muted);font-weight:600;}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-lg);}
+.kpi{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow);padding:var(--space-lg);}
+.kpi .k{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);}
+.kpi .v{font-family:var(--font-display);font-size:1.45rem;font-weight:600;margin-top:var(--space-xs);white-space:nowrap;}
+.exec-right{display:flex;flex-direction:column;gap:var(--space-lg);}
+ol.actions{margin:0;padding-left:1.25rem;}
+ol.actions li + li{margin-top:var(--space-sm);}
+.effort{font-size:.8rem;color:var(--text-muted);white-space:nowrap;}
+
+/* Scorecard */
+.score-row{display:grid;grid-template-columns:170px 1fr 56px;gap:var(--space-lg);align-items:center;padding:var(--space-md) 0;border-bottom:1px solid var(--border);}
+.score-row:last-child{border-bottom:0;}
+.score-name{font-weight:600;}
+.bar{height:10px;border-radius:var(--radius-full);background:var(--neutral-soft);overflow:hidden;}
+.bar > span{display:block;height:100%;border-radius:var(--radius-full);}
+.fill-success{background:var(--success);} .fill-warning{background:var(--warning);} .fill-danger{background:var(--danger);}
+.score-val{font-family:var(--font-display);font-weight:600;text-align:right;}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-md);box-shadow:var(--shadow);border:1px solid var(--border);}
+table{border-collapse:collapse;width:100%;background:var(--bg-surface);font-size:.9rem;}
+th{background:var(--secondary);color:var(--text-on-fill);text-transform:uppercase;font-size:.7rem;letter-spacing:.08em;text-align:left;padding:var(--space-md) var(--space-lg);font-weight:700;}
+td{padding:var(--space-md) var(--space-lg);border-top:1px solid var(--border);vertical-align:top;}
+td.num,th.num{text-align:right;}
+td.center,th.center{text-align:center;}
+
+/* Findings */
+.dim-group > h3{font-size:1.2rem;margin-bottom:var(--space-lg);}
+.finding{border-left:4px solid var(--neutral);}
+.finding.sev-critical{border-left-color:var(--danger);}
+.finding.sev-high{border-left-color:var(--warning);}
+.finding.sev-medium{border-left-color:var(--accent);}
+.finding-head{display:flex;justify-content:space-between;gap:var(--space-lg);align-items:flex-start;flex-wrap:wrap;}
+.finding-head h4{font-size:1.05rem;font-weight:700;}
+.finding-meta{display:flex;gap:var(--space-sm);align-items:center;flex-wrap:wrap;}
+.field-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:2px;}
+.evidence{margin:0;padding:0;list-style:none;}
+.evidence li + li{margin-top:var(--space-sm);}
+.path{font-family:var(--font-mono);font-size:.82rem;color:var(--accent);word-break:break-all;}
+pre{margin:var(--space-xs) 0 0;background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-md);overflow-x:auto;font-size:.8rem;line-height:1.45;}
+pre code{font-size:inherit;}
+
+/* Strengths, roadmap, recs */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-xl);}
+.strength{border-left:4px solid var(--success);}
+.strength h4{font-size:1rem;font-weight:700;margin-bottom:var(--space-xs);}
+.phase h3{font-size:1.05rem;}
+.phase ul,.recs ul{margin:var(--space-sm) 0 0;padding-left:1.2rem;}
+.phase li + li,.recs li + li{margin-top:var(--space-xs);}
+.level-callout{display:flex;gap:var(--space-xl);align-items:center;flex-wrap:wrap;}
+.level-num{font-family:var(--font-display);font-size:2.6rem;font-weight:600;line-height:1;}
+.caption{font-size:.78rem;color:var(--text-muted);margin-top:var(--space-sm);}
+.empty{color:var(--text-muted);font-style:italic;}
+
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:768px){.exec,.grid-2{grid-template-columns:1fr;}.score-row{grid-template-columns:120px 1fr 48px;}}
+@media (max-width:560px){
+  .wrap{padding:0 var(--space-lg);}
+  .kpis{grid-template-columns:1fr;}
+  section.block{margin-top:var(--space-2xl);}
+  .card{padding:var(--space-lg);}
+}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .controls{display:none !important;}
+  body{background:#fff;}
+  .card,.kpi,.hero,.table-wrap,.score-row,tr{break-inside:avoid;}
+  section.block > h2{break-after:avoid;}
+  footer.band{margin-top:var(--space-2xl);}
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="header-row">
+      <div class="header-left">
+        <div class="brand"><img class="logo" alt="Simform"></div>
+        <h1 class="title"><span data-field="projectName" contenteditable="true"></span> — Frontend Audit Report</h1>
+        <div class="subtitle" data-bind="techStack"></div>
+      </div>
+      <div class="chip-row">
+        <div class="meta-chip"><div class="chip-label">Audit Date</div><div class="chip-value" data-field="auditDate" contenteditable="true"></div></div>
+        <div class="meta-chip"><div class="chip-label">Client</div><div class="chip-value" data-field="clientName" contenteditable="true"></div></div>
+        <div class="meta-chip"><div class="chip-label">Department</div><div class="chip-value" data-field="department" contenteditable="true"></div></div>
+        <div class="meta-chip"><div class="chip-label">Auditor</div><div class="chip-value" data-field="auditor" contenteditable="true"></div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="controls">
+    <button class="btn primary" type="button" data-action="print">Print / Save as PDF</button>
+    <button class="btn" type="button" data-action="download">Download HTML</button>
+    <button class="btn" type="button" data-action="reset">Reset All</button>
+  </div>
+  <div id="report"></div>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <div class="brand"><img class="logo" alt="Simform"></div>
+    <div class="footer-line">Generated by <span data-bind="auditor"></span> · Generated on <span data-bind="generatedOn"></span></div>
+    <div class="disclaimer" data-field="confidentialityNotice" contenteditable="true"></div>
+  </div>
+</footer>
+
+<script type="application/json" id="report-data">__REPORT_DATA__</script>
+<script>
+(function () {
+  'use strict';
+  var LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFUAAAAeCAYAAABdalL1AAAEHUlEQVR42u2Ya0iUQRSGV81LKlmBUVEbaBdLosiiIisI0tCiC2oU/VAooSKlkoIoMlIkSqMoi5CwiKQfFkSJEUTlD4k1u2CaWXYv2NKy7GLeeqfehcP0re6KYD/mwIPOnJn5vnln5sz51qe7u9tmrH/N10hgRDWiGlE9szkg18jWP6IOB8dABYgysvVsgzwQfTk4CsYYuTwznx5SKiXiCZCg7eg2cBDkge+9jB8CpoKfoBb8Ejt/JGgBb1k3kYv8GHRpC6t8X8A71k0A/tqzfoDnohwEJrFdA58lx5QnTonQBJyizg7GghfiHV02HoSDO9q7cjSIasE88K37X7sNGvn/W5AEfNyMsRg0ib41wE5fHOvOi/ZXWbdaG2ch6y+JuhKLd3PQp94nDTQLn5pLDggSY7zS+reDQuBLfyzrK7U5BnAuqv04q7m7E3Wl9sD3IJWDV2q+MhBlMcZrTiYdHGLbM/TFWIhaJsR3TcyXC6msWrTNZ10B30uRSN86+r6AIyAXNLCuWIxxHXSATWA9uMc2SfQvEXOMF/2WivrYvoqqVmSu8B212CU/+fLBot0P8A5MAn4cY0oPotaK8ZJZt0BbWD9N1ATtvf3BSwo6TdSHUlg1lwmaqGEsb+CY2SxvFs+uFGM5RH2qlX6+Hl5mt0A+CAAZIAk0ijaBYBeIEXUHwCjGyGowC9S7eYYfiABPGBf3qHgPdoAP4C7j8GCt3xFQBRwgFIxmLKwED0S7VnCcc4nVxkgBaWALyw5xpyi7yFQyHiSCmeAKfRHepFRqcm9EWQX7bRRoESgFM0ChZaD+a9kU8iQFUQKcc9N2JJ9Rzzw4GuwEceAwFyWA7aQpwV8TGy9E1yWl21D+7dQW8xQ4zcunAJSLy9DGhXVyPvt4We6mL9JyNm6Ov41HWcXCVu2ol9Jv5/HtFL759AWCLLBWlNXF9omXhX78Z7NcyIugkUfVCULALvpX9HL8VQyuYt9kUR8JWhiSwrXjn872Nxk+XH0eMYyoukwxx0xq085479XxV+lSFrd7udiRAdxFj8Aasdu7mG650i51pIp57NQOGAGeiTbSXCv+lGnXftDOft9EqhTZS6hS77AVdIAShoEb4CHDQw53t7QLTBEXMsS5wpmdbdVYRaAO1DDNbGMKFuHtTtVZJtIo3Zy8dWX7yVzJr8wCKkA0fdOZ8hSxnMHyKtE/RKQysfTnsZzLcpybd53OndjKZ98HKVoblaJ9BEN4kq4xBVSX9DBebKU96HEZ1GmX8x98vPw9NYgXwESW1SqeBdvBZzd9grmbWwfg4yZUXFT/zWeqbuoiaOb/6vhv5O8Btl7CyEDZQCxkn376UyLtZfpUYTPm1be/OwvTvqON9YOoxswv/0ZUI6oxI6oR1YhqzIhqRDWiGlP2G+NyMlBtEbPfAAAAAElFTkSuQmCC';
+  var dataNode = document.getElementById('report-data');
+  var data = JSON.parse(dataNode.textContent);
+  var md = data.metadata;
+
+  // ---- DOM helpers: text only, never innerHTML ----
+  function el(tag, cls, children) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    append(n, children);
+    return n;
+  }
+  function append(n, children) {
+    if (children === undefined || children === null) return n;
+    if (!Array.isArray(children)) children = [children];
+    children.forEach(function (c) {
+      if (c === null || c === undefined || c === false) return;
+      n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    });
+    return n;
+  }
+  function section(id, eyebrow, title, body) {
+    var s = el('section', 'block', [el('div', 'eyebrow', eyebrow), el('h2', null, title), el('hr', 'rule')]);
+    s.id = id;
+    return append(s, body);
+  }
+  function table(headers, rows, aligns) {
+    aligns = aligns || [];
+    var thead = el('thead', null, el('tr', null, headers.map(function (h, i) { return el('th', aligns[i] || null, h); })));
+    var tbody = el('tbody', null, rows.map(function (r) {
+      return el('tr', null, r.map(function (c, i) { return el('td', aligns[i] || null, c); }));
+    }));
+    return el('div', 'table-wrap', el('table', null, [thead, tbody]));
+  }
+  var SEV_BADGE = { Critical: 'b-danger', High: 'b-warning', Medium: 'b-accent', Low: 'b-neutral' };
+  function sevBadge(s) { return el('span', 'badge ' + SEV_BADGE[s], s); }
+  function statusBadge(s) { return el('span', 'badge ' + (s === 'Present' ? 'b-success' : 'b-danger'), s); }
+  function tier10(score) { return score >= 7.5 ? 'success' : score >= 5 ? 'warning' : 'danger'; }
+  function tier100(score) { return score >= 75 ? 'success' : score >= 50 ? 'warning' : 'danger'; }
+  function slug(s) { return String(s).trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Project'; }
+
+  // ---- metadata (the only editable content) ----
+  function defaultNotice() {
+    return 'Confidential. Prepared for ' + md.clientName + ' by ' + md.auditor + '. This report and its contents are intended solely for the recipient and may not be shared without permission.';
+  }
+  function renderMeta() {
+    document.querySelectorAll('[data-field]').forEach(function (n) {
+      var k = n.getAttribute('data-field');
+      if (document.activeElement === n) return;
+      n.textContent = k === 'confidentialityNotice' ? (md.confidentialityNotice || defaultNotice()) : md[k];
+    });
+    document.querySelectorAll('[data-bind]').forEach(function (n) {
+      var k = n.getAttribute('data-bind');
+      n.textContent = k === 'techStack' ? data.techStack : k === 'generatedOn' ? data.generatedOn : md[k];
+    });
+    document.title = md.projectName + ' — Frontend Audit Report';
+  }
+  function wireEditing() {
+    document.querySelectorAll('[data-field]').forEach(function (n) {
+      n.addEventListener('input', function () {
+        var k = n.getAttribute('data-field');
+        md[k] = n.textContent.replace(/\s+/g, ' ').trim();
+        renderMeta();
+      });
+      n.addEventListener('keydown', function (e) {
+        // Every editable field is a single line: Enter commits instead of adding a line break.
+        if (e.key === 'Enter') { e.preventDefault(); n.blur(); }
+      });
+      n.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+        document.execCommand('insertText', false, t.replace(/\s+/g, ' '));
+      });
+    });
+  }
+
+  // ---- sections ----
+  function execSummary() {
+    var h = data.health.overall;
+    var hero = el('div', 'hero', [
+      el('div', 'label', 'Health Score'),
+      el('div', 'value', [String(h), el('small', null, ' / 100')]),
+      el('span', 'badge b-' + tier100(h), h >= 75 ? 'Healthy' : h >= 50 ? 'Needs attention' : 'At risk')
+    ]);
+    var i = data.issues;
+    var kpis = el('div', 'kpis', [
+      el('div', 'kpi', [el('div', 'k', 'Total Issues'), el('div', 'v', String(i.total))]),
+      el('div', 'kpi', [el('div', 'k', 'Critical / High'), el('div', 'v', i.Critical + ' / ' + i.High)]),
+      el('div', 'kpi', [el('div', 'k', 'Medium / Low'), el('div', 'v', i.Medium + ' / ' + i.Low)]),
+      el('div', 'kpi', [el('div', 'k', 'Estimated Effort'), el('div', 'v', data.effort)])
+    ]);
+    var top = el('div', 'card', [
+      el('div', 'field-label', 'Top 3 Urgent Actions'),
+      el('ol', 'actions', data.topActions.slice(0, 3).map(function (a) {
+        return el('li', null, [a.title, ' ', el('span', 'effort', '(' + a.effort + ')')]);
+      }))
+    ]);
+    return section('summary', 'Overview', 'Executive Summary', el('div', 'exec', [hero, el('div', 'exec-right', [kpis, top])]));
+  }
+  function scorecard() {
+    var rows = data.health.dimensions.map(function (d) {
+      var t = tier10(d.score);
+      var bar = el('div', 'bar', el('span', 'fill-' + t));
+      bar.firstChild.style.width = Math.max(0, Math.min(100, d.score * 10)) + '%';
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', d.label + ' ' + d.score.toFixed(1) + ' out of 10');
+      return el('div', 'score-row', [el('div', 'score-name', d.label), bar, el('div', 'score-val', d.score.toFixed(1))]);
+    });
+    return section('scorecard', 'Scores', 'Health Scorecard', el('div', 'card', rows));
+  }
+  function issuesTable() {
+    var i = data.issues;
+    return section('issues', 'Issues', 'Issues Summary', table(['Severity', 'Count'],
+      [[sevBadge('Critical'), String(i.Critical)], [sevBadge('High'), String(i.High)], [sevBadge('Medium'), String(i.Medium)], [sevBadge('Low'), String(i.Low)], [el('strong', null, 'Total'), el('strong', null, String(i.total))]],
+      [null, 'num']));
+  }
+  function topActions() {
+    return section('actions', 'Priorities', 'Top Urgent Actions', el('div', 'card', el('ol', 'actions', data.topActions.map(function (a) {
+      return el('li', null, [el('strong', null, a.title), ' ', el('span', 'effort', '(' + a.effort + ')')]);
+    }))));
+  }
+  function findingCard(f) {
+    var meta = el('div', 'finding-meta', [sevBadge(f.severity), f.partial ? el('span', 'badge b-neutral', 'Partially in place') : null, el('span', 'effort', 'Effort: ' + f.effort)]);
+    var ev = el('ul', 'evidence', f.evidence.map(function (e) {
+      return el('li', null, [
+        el('span', 'path', e.filePath + (e.lineRange ? ':' + e.lineRange : '')),
+        e.note ? el('div', 'secondary', e.note) : null,
+        e.snippet ? el('pre', null, el('code', null, e.snippet)) : null
+      ]);
+    }));
+    return el('article', 'card finding sev-' + f.severity.toLowerCase(), el('div', 'stack-tight', [
+      el('div', 'finding-head', [el('h4', null, f.title), meta]),
+      el('div', null, [el('div', 'field-label', 'Description'), el('p', null, f.description)]),
+      el('div', null, [el('div', 'field-label', 'Evidence'), ev]),
+      el('div', null, [el('div', 'field-label', 'Business Impact'), el('p', null, f.businessImpact)]),
+      el('div', null, [el('div', 'field-label', 'Recommendation'), el('p', null, f.recommendation)])
+    ]));
+  }
+  function findings() {
+    var groups = data.findingsByDimension;
+    var body = groups.length ? el('div', 'stack', groups.map(function (g) {
+      return el('div', 'dim-group', [el('h3', null, g.dimension + ' Findings'), el('div', 'stack-tight', g.findings.map(findingCard))]);
+    })) : el('div', 'card', el('p', 'empty', 'No issues were identified.'));
+    return section('findings', 'Detail', 'Detailed Findings', body);
+  }
+  function strengths() {
+    var s = data.strengths;
+    var body = s.length ? el('div', 'grid-2', s.map(function (x) {
+      return el('div', 'card strength', [el('h4', null, x.title), el('p', 'secondary', x.detail)]);
+    })) : el('div', 'card', el('p', 'empty', 'No specific strengths are highlighted.'));
+    return section('strengths', 'Positives', 'Strengths Identified', body);
+  }
+  function compliance() {
+    var c = data.compliance;
+    if (!c) return null;
+    var present = c.results.filter(function (r) { return r.status === 'Present'; }).length;
+    return section('compliance', 'Tooling', 'Configuration & Tooling Compliance', [
+      el('p', 'secondary', present + ' of ' + c.results.length + ' practices in place.'),
+      el('div', null, table(['Item', 'Status', 'Detail'], c.results.map(function (r) {
+        return [r.label, statusBadge(r.status), r.status === 'Present' ? el('span', 'mono', r.evidence || '') : (r.remediation || '')];
+      }), [null, 'center', null]))
+    ]);
+  }
+  function aiReadiness() {
+    var a = data.aiReadiness;
+    if (!a) return null;
+    var colors = ['b-neutral', 'b-warning', 'b-accent', 'b-success', 'b-success'];
+    var callout = el('div', 'card level-callout', [
+      el('div', 'level-num', String(a.level.value)),
+      el('div', null, [el('span', 'badge ' + colors[a.level.value], 'Level ' + a.level.value + ' · ' + a.level.name), el('p', 'secondary', a.level.summary)])
+    ]);
+    var parts = [callout, el('div', null, table(['Category', 'Tier', 'Status', 'Evidence'], a.categories.map(function (c) {
+      return [c.label, String(c.tier), statusBadge(c.status), c.evidence ? el('span', 'mono', c.evidence) : ''];
+    }), [null, 'center', 'center', null]))];
+    if (a.notes && a.notes.length) parts.push(el('p', 'caption', a.notes.join(' ')));
+    return section('ai-readiness', 'AI Tooling', 'AI Tooling Readiness Level', el('div', 'stack-tight', parts));
+  }
+  function roadmap() {
+    var phases = [['phase0', 'Phase 0: Immediate', '< 1 week'], ['phase1', 'Phase 1: Short-Term', '< 1 month'], ['phase2', 'Phase 2: Medium-Term', '< 1 quarter'], ['phase3', 'Phase 3: Long-Term', 'Future']];
+    return section('roadmap', 'Plan', 'Remediation Roadmap', el('div', 'grid-2', phases.map(function (p) {
+      var items = data.roadmap[p[0]] || [];
+      return el('div', 'card phase', [
+        el('h3', null, p[1]), el('div', 'muted', p[2]),
+        items.length ? el('ul', null, items.map(function (it) { return el('li', null, [it.title, it.effort ? ' ' : null, it.effort ? el('span', 'effort', '(' + it.effort + ')') : null]); }))
+          : el('p', 'empty', 'No items in this phase.')
+      ]);
+    })));
+  }
+  function investment() {
+    var i = data.issues;
+    return section('investment', 'Investment', 'Investment Summary', table(['Measure', 'Value'], [
+      ['Total Issues Identified', String(i.total)],
+      ['Estimated Remediation Effort', data.effort],
+      ['Critical Issues', String(i.Critical)],
+      ['Overall Health Score', data.health.overall + ' / 100'],
+      ['Recommended Priority', data.recommendedPriority]
+    ], [null, null]));
+  }
+  function recommendations() {
+    var r = data.recommendations;
+    function col(title, list) { return el('div', 'card recs', [el('h3', null, title), list.length ? el('ul', null, list.map(function (x) { return el('li', null, x); })) : el('p', 'empty', 'None.')]); }
+    return section('recommendations', 'Next Steps', 'Recommendations by Priority', el('div', 'stack-tight', [
+      col('Immediate Actions (Week 1)', r.immediate), col('Short-Term Actions (Weeks 2-4)', r.shortTerm), col('Long-Term Actions (Month 2+)', r.longTerm)
+    ]));
+  }
+
+  function render() {
+    document.querySelectorAll('img.logo').forEach(function (n) { n.src = LOGO; });
+    renderMeta();
+    var root = document.getElementById('report');
+    root.textContent = '';
+    [execSummary(), scorecard(), issuesTable(), topActions(), findings(), strengths(), compliance(), aiReadiness(), roadmap(), investment(), recommendations()]
+      .forEach(function (s) { if (s) root.appendChild(s); });
+  }
+
+  // ---- controls ----
+  function safeJson(o) {
+    return JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  }
+  function fileBase() { return slug(md.projectName) + '_Frontend_Audit_Report'; }
+  document.querySelector('[data-action="print"]').addEventListener('click', function () {
+    var t = document.title;
+    document.title = fileBase();
+    window.print();
+    document.title = t;
+  });
+  document.querySelector('[data-action="download"]').addEventListener('click', function () {
+    dataNode.textContent = safeJson(data);
+    var clone = document.documentElement.cloneNode(true);
+    clone.querySelector('#report').textContent = '';
+    clone.querySelectorAll('img.logo').forEach(function (n) { n.removeAttribute('src'); });
+    var html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = fileBase() + '.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  });
+  document.querySelector('[data-action="reset"]').addEventListener('click', function () {
+    Object.keys(data.originalMetadata).forEach(function (k) { md[k] = data.originalMetadata[k]; });
+    if (document.activeElement) document.activeElement.blur();
+    renderMeta();
+  });
+
+  wireEditing();
+  render();
+})();
+</script>
+</body>
+</html>
